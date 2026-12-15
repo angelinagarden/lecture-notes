@@ -1,12 +1,13 @@
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
 
 from .agent import VARIANTS, run
 from .media import MEDIA_SUFFIXES, is_youtube_url
-from .model import Ollama
+from .model import Ollama, OpenAIResponses
 from .transcript import transcribe
 from .workflow import run_workflow
 
@@ -23,7 +24,12 @@ def main():
     create.add_argument("--non-interactive", action="store_true")
     create.add_argument("--asr-model", default="small")
     create.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
-    create.add_argument("--model", default="qwen3-vl:8b-instruct")
+    create.add_argument("--provider", choices=["ollama", "openai"], default="ollama")
+    create.add_argument("--model", help="Model name. Defaults to qwen3-vl:8b-instruct for Ollama")
+    create.add_argument("--api-base", default="https://api.openai.com/v1",
+                        help="Responses API base URL for --provider openai")
+    create.add_argument("--api-key-env", default="OPENAI_API_KEY",
+                        help="Environment variable containing the API key")
     create.add_argument("--timeout", type=float, default=600)
     create.add_argument("--context-window", type=int, default=65536)
     create.add_argument("--start", type=float, default=0)
@@ -109,8 +115,20 @@ def main():
             def report_progress(message):
                 print(f"[lecture-notes] {message}", file=sys.stderr, flush=True)
 
+            if args.provider == "openai":
+                if not args.model:
+                    parser.error("--provider openai requires an explicit --model")
+                api_key = os.environ.get(args.api_key_env)
+                if not api_key:
+                    parser.error(f"Environment variable {args.api_key_env} is not set")
+                notes_model = OpenAIResponses(args.model, api_key, args.api_base,
+                                              args.timeout, args.context_window)
+            else:
+                notes_model = Ollama(args.model or "qwen3-vl:8b-instruct",
+                                     timeout=args.timeout, num_ctx=args.context_window)
+
             stats = run_workflow(inputs, args.output,
-                                 Ollama(args.model, timeout=args.timeout, num_ctx=args.context_window),
+                                 notes_model,
                                  args.task, args.asr_model, args.device, args.transcript,
                                  args.research, None if args.non_interactive else ask_research,
                                  args.start, args.end, frame_interval, args.resume,

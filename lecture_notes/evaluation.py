@@ -47,7 +47,7 @@ def _alias_present(markdown, normalized, alias):
     candidate = alias.casefold().strip()
     if "%" in candidate:
         base = re.escape(candidate.replace("%", "").strip()).replace(r"\ ", r"\s+")
-        return bool(re.search(rf"(?<!\w){base}\s*(?:%|percent)(?!\w)", folded))
+        return bool(re.search(rf"(?<!\w){base}\s*\\?(?:%|percent)(?!\w)", folded))
     if re.fullmatch(r"\d+\s*/\s*\d+", candidate):
         left, right = re.split(r"\s*/\s*", candidate)
         return bool(re.search(rf"(?<!\d){left}\s*/\s*{right}(?!\d)", folded))

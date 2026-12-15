@@ -96,3 +96,10 @@ def test_key_claim_percentage_alias_does_not_match_timestamp_number():
     result = key_claim_score(notes, labels)
     assert result["key_claim_score"] == 1
     assert result["key_claims"][0]["forbidden_matches"] == []
+
+
+def test_key_claim_percentage_alias_accepts_latex_escape():
+    labels = [{"id": "posterior", "description": "posterior",
+               "required": [["17%"]], "forbidden": []}]
+    result = key_claim_score(r"The posterior is $17\%$.", labels)
+    assert result["key_claim_score"] == 1

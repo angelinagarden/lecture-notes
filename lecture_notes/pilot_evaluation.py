@@ -12,12 +12,16 @@ def _flatten_claims(spec):
 
 
 def _section(markdown, heading):
-    match = re.search(rf"^##+\s+{re.escape(heading)}\s*$", markdown, re.IGNORECASE | re.MULTILINE)
+    match = re.search(rf"^(##+)\s+{re.escape(heading)}(?:\s+.*)?$", markdown,
+                      re.IGNORECASE | re.MULTILINE)
     if not match:
         return ""
     following = markdown[match.end():]
-    next_heading = re.search(r"^##+\s+", following, re.MULTILINE)
-    return following[:next_heading.start()] if next_heading else following
+    level = len(match.group(1))
+    for next_heading in re.finditer(r"^(##+)\s+", following, re.MULTILINE):
+        if len(next_heading.group(1)) <= level:
+            return following[:next_heading.start()]
+    return following
 
 
 def _bullet_text(text):
@@ -32,7 +36,9 @@ def additional_duplicate_ratio(markdown):
     additional = _section(markdown, "Additional Information")
     if not additional:
         return None
-    lecture = markdown[:markdown.find(additional)]
+    heading = re.search(r"^##+\s+Additional Information(?:\s+.*)?$", markdown,
+                        re.IGNORECASE | re.MULTILINE)
+    lecture = markdown[:heading.start()] if heading else markdown
     lecture_bullets = [_tokens(item) for item in _bullet_text(lecture)]
     additional_bullets = _bullet_text(additional)
     duplicates = 0

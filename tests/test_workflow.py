@@ -4,6 +4,7 @@ import pytest
 
 from lecture_notes.model import ModelError
 from lecture_notes.workflow import (
+    _clean_study_markdown,
     _section_is_incomplete,
     run_workflow,
     validate_workflow_notes,
@@ -75,6 +76,17 @@ def test_workflow_note_validation_requires_source_separation():
     notes = "# Notes\n" + "Detailed lecture content. " * 12 + "[Lecture 00:00:10]"
     assert validate_workflow_notes(notes, True, False) == []
     assert validate_workflow_notes(notes, True, True)
+
+
+def test_clean_study_markdown_removes_navigation_and_repairs_latex():
+    draft = ("### Lecture 1: Rule (00:00:00–00:20:00)\n\n"
+             "[Lecture 00:01:00] $p(x)=\\text{∫} p(x,y)dy$\n\n"
+             "![Board](frames/frame.jpg)\n")
+    cleaned = _clean_study_markdown(draft)
+    assert "Lecture 1" not in cleaned
+    assert "00:01:00" not in cleaned
+    assert "![" not in cleaned
+    assert r"\int" in cleaned
 
 
 def test_section_incomplete_detects_truncated_sentence():

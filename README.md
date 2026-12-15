@@ -60,10 +60,16 @@ When only reading material is supplied, the interactive CLI asks whether the
 input set is complete and then creates notes from it. Automated runs use
 `--non-interactive` together with `--research yes` or `--research no`.
 
-The Markdown output uses `[Lecture HH:MM:SS]` for speech, `[Video HH:MM:SS]`
-for visible evidence, and `[S#, locator]` for additional sources. Supplementary
-material appears under `Additional Information`, with repeated lecture content
-removed during synthesis and review. Seminar material receives its own section.
+Timestamped transcript segments and video frames are retained as internal
+evidence. The student-facing Markdown omits timestamps and routine screenshots.
+Simple causal graphs are recreated in Markdown. Supplementary material appears
+under `Additional Information` with `[S#, locator]` citations, and seminar
+material receives its own section.
+
+One `create` invocation produces one Markdown file for one recording. Long
+recordings are processed in time windows and then merged into a single thematic
+guide, so those windows do not appear as repeated lecture headings. Run the
+command once per playlist lecture and choose a separate `--output` for each file.
 
 Each run also creates `notes.artifacts/` with the transcript, retained frames,
 visual observations, extracted evidence and intermediate section notes, plus a
@@ -87,6 +93,24 @@ The quality-oriented pilot on an A100 80 GB used `qwen3-vl:32b-instruct`, a
 the 3-hour-20-minute recording took about 49 minutes. That measurement includes
 159 visual observations and eleven section drafts. It does not include later
 development reruns. The 8B model with balanced sampling is the portable default.
+
+### Optional API provider
+
+Ollama remains the default. A hosted model that supports the OpenAI Responses
+API, structured outputs, and image input can be selected explicitly. The API key
+is read from an environment variable and is never written to workflow traces.
+
+```bash
+export OPENAI_API_KEY='...'
+uv run lecture-notes create lecture.mp4 \
+  --output runs/lecture/notes.md \
+  --provider openai --model YOUR_VISION_MODEL \
+  --research no --non-interactive
+```
+
+Use `--api-base` for a compatible endpoint and `--api-key-env` to select a
+different key variable. See the official [OpenAI API quickstart](https://developers.openai.com/api/docs/quickstart)
+and [Responses API reference](https://developers.openai.com/api/reference/resources/responses/methods/create).
 
 ## Full-lecture pilot evaluation
 

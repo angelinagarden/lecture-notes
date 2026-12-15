@@ -46,6 +46,16 @@ SECTION_SCHEMA = {
     "additionalProperties": False,
 }
 
+SYNTHESIS_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "title": {"type": "string"},
+        "markdown": {"type": "string"},
+    },
+    "required": ["title", "markdown"],
+    "additionalProperties": False,
+}
+
 RESOURCE_SCHEMA = {
     "type": "object",
     "properties": {
@@ -92,8 +102,10 @@ def validate_workflow_notes(markdown, has_lecture, has_resources):
         issues.append("Notes are too short.")
     if not markdown.lstrip().startswith("#"):
         issues.append("Notes need a Markdown title.")
-    if has_lecture and not any(marker in markdown for marker in ("[Lecture ", "[Video ")):
-        issues.append("Lecture notes need timestamped lecture or video citations.")
+    if has_lecture and len(re.findall(r"\[(?:Lecture|Video) \d{2}:\d{2}:\d{2}", markdown)) > 5:
+        issues.append("Lecture notes contain excessive timestamp markers.")
+    if has_lecture and len(re.findall(r"(?im)^#{1,6}\s+Lecture\s+1\b", markdown)) > 1:
+        issues.append("The same lecture is presented as multiple repeated lecture headings.")
     if has_resources and "Additional Information" not in markdown:
         issues.append("Additional resources require an Additional Information section.")
     if has_resources and not __import__("re").search(r"\[S\d+[^\]]*\]", markdown):
@@ -170,15 +182,19 @@ def _summarize_interval(calls, task, segments, visuals, start, end):
     }
     messages = [
         {"role": "system", "content":
-         "Create detailed English study notes for one chronological lecture interval. Combine "
+         "Create an evidence-rich draft for one interval that will later be merged into cohesive "
+         "English study notes. Combine "
          "speech and visual evidence. Preserve definitions, derivations, formulas, examples, "
          "questions, corrections, and important qualifications. Distinguish the professor's "
-         "claims from student suggestions. Use [Lecture HH:MM:SS] for speech and "
-         "[Video HH:MM:SS] for slides or whiteboards. Mention uncertainty when evidence is "
-         "unclear. For an important visual, include its asset as ![short description](asset path), "
-         "using at most one image per topic. Return a useful section rather than a transcript. Keep "
+         "claims from student suggestions. Timestamps and frame paths are internal evidence locators. "
+         "Do not put them in the draft. Describe visible information in words or valid LaTeX. Mention "
+         "uncertainty when evidence is unclear. Do not embed screenshots. Use a short topic title that "
+         "does not contain a lecture number or time range. Return conceptual notes rather than a "
+         "chronological retelling. Keep "
          "the section below 1,500 words so the structured response can finish. In JSON strings, "
-         "escape every LaTeX backslash as a double backslash. Never include your own trial "
+         "escape every LaTeX backslash as a double backslash. Use standard LaTeX commands such as "
+         "\\int, \\sum, \\prod, \\dots, \\ge, and \\sim. Never wrap a mathematical operator in "
+         "\\text{}. Never include your own trial "
          "calculations, discarded answers, or self-corrections. Include a wrong answer only when the "
          "speaker explicitly discusses it, and label the correction clearly. Do not infer numerical "
          "inputs that are absent from the transcript and visible evidence."},
@@ -276,7 +292,86 @@ def _plan_research(calls, task, sections, resource_summaries):
                           num_predict=1000, max_chars=30000)
 
 
-def _compose(_calls, task, media_source, sections, resource_summaries, resources,
+def _clean_study_markdown(markdown):
+    """Remove evidence-navigation markup and repair common model-generated LaTeX."""
+    markdown = _restore_json_latex(markdown)
+    replacements = {
+        r"\text{∫}": r"\int",
+        r"\text{∏}": r"\prod",
+        r"\text{Σ}": r"\sum",
+        r"\text{...}": r"\dots",
+        r"\text{ ~ }": r"\sim",
+        r"\text{≥}": r"\ge",
+        r"\text{≤}": r"\le",
+    }
+    for old, new in replacements.items():
+        markdown = markdown.replace(old, new)
+    markdown = re.sub(r"\[(?:Lecture|Video) \d{2}:\d{2}:\d{2}(?:[–-]\d{2}:\d{2}:\d{2})?\]\s*", "", markdown)
+    markdown = re.sub(r"(?m)^\s*>?\s*(?:\*\*)?\[Video [^\]]+\](?:\*\*)?\s*!\[[^\]]*\]\([^\n)]+\)\s*$", "", markdown)
+    markdown = re.sub(r"(?m)^\s*!\[[^\]]*\]\([^\n)]+\)\s*$", "", markdown)
+    markdown = re.sub(r"(?i)\bLecture\s+1\s*:\s*", "", markdown)
+    markdown = re.sub(r"\s*\(\d{2}:\d{2}:\d{2}[–-]\d{2}:\d{2}:\d{2}\)\s*$", "", markdown, flags=re.MULTILINE)
+    markdown = re.sub(r"\n{3,}", "\n\n", markdown)
+    return markdown.strip()
+
+
+def _normalize_synthesis_body(title, markdown):
+    markdown = _clean_study_markdown(markdown)
+    lines = markdown.splitlines()
+    normalized = []
+    first_heading = True
+    removed_title_heading = False
+    for line in lines:
+        match = re.match(r"^(#{1,6})\s+(.+)$", line)
+        if not match:
+            normalized.append(line)
+            continue
+        level = len(match.group(1))
+        label = match.group(2).strip()
+        if first_heading and level == 1:
+            first_heading = False
+            if label.casefold().strip(" :–-") == title.casefold().strip(" :–-"):
+                removed_title_heading = True
+                continue
+        first_heading = False
+        # The body is nested under an assembly-level H2. Model H2 topics become H3.
+        level = min(6, max(3, level + (1 if removed_title_heading else 0)))
+        normalized.append("#" * level + " " + label)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(normalized)).strip()
+
+
+def _synthesize_part(calls, task, label, sections):
+    raw = [{"interval_title": section["title"], "draft": section["markdown"],
+            "key_points": section.get("key_points", [])} for section in sections]
+    messages = [
+        {"role": "system", "content":
+         f"Turn the supplied interval drafts into one cohesive {label.casefold()} study guide. "
+         "Organize by concepts and dependencies rather than chronology. Merge repeated explanations, "
+         "remove administrative chatter, and retain definitions, intuition, assumptions, derivations, "
+         "worked examples, corrections, and practical conclusions. The result should be readable by a "
+         "student who did not watch the recording. Use a descriptive title once. In the Markdown body, "
+         "start major topics at heading level ### and use deeper levels sparingly. Never repeat the words "
+         "'Lecture 1' in headings. Do not include timestamps, time ranges, transcript references, visual "
+         "evidence summaries, questions for reflection, or screenshots. Recreate an essential simple "
+         "causal graph with Mermaid or a compact text diagram. Explain other board content directly. "
+         "Write standard valid LaTeX using commands such as \\int, \\sum, \\prod, \\dots, \\mid, "
+         "\\ge, and \\sim. Keep mathematical operators outside \\text{}. Use display math for long "
+         "derivations. Keep this part below 3,500 words. Do not add facts absent from the evidence."},
+        {"role": "user", "content": json.dumps({"task": task, "part": label,
+                                                   "interval_drafts": raw},
+                                                  ensure_ascii=False)},
+    ]
+    try:
+        result = calls.complete(messages, SYNTHESIS_SCHEMA, num_ctx=65536,
+                                num_predict=7500, max_chars=140000)
+        title = result["title"].strip()
+        return title, _normalize_synthesis_body(title, result["markdown"])
+    except (ModelError, KeyError, TypeError, ValueError):
+        bodies = [_clean_study_markdown(section["markdown"]) for section in sections]
+        return label, "\n\n".join(body for body in bodies if body)
+
+
+def _compose(calls, task, media_source, sections, resource_summaries, resources,
              research_summaries, documents_are_primary=False):
     sources = []
     if media_source:
@@ -354,21 +449,17 @@ def _compose(_calls, task, media_source, sections, resource_summaries, resources
                     "title": "Transition to Seminar",
                     "markdown": boundary["markdown"][transition.start():],
                 })
-        lecture = "\n\n".join(
-            normalize_section(section["title"], section["markdown"], drop_seminar_block=True)
-            for section in lecture_sections if section["markdown"].strip()
-        )
-        seminar = "\n\n".join(
-            normalize_section(section["title"], section["markdown"])
-            for section in seminar_sections if section["markdown"].strip()
-        )
+        lecture_title, lecture = _synthesize_part(calls, task, "Lecture", lecture_sections)
+        seminar_title, seminar = (("", "") if not seminar_sections else
+                                  _synthesize_part(calls, task, "Seminar", seminar_sections))
 
-    lines = ["# Lecture Notes", ""]
+    title = "Lecture Notes" if documents_are_primary else lecture_title
+    lines = [f"# {title}", ""]
     if lecture:
         lines += (["## Primary Reading", ""] if documents_are_primary else ["## Lecture", ""])
         lines += [lecture, ""]
     if seminar:
-        lines += ["## Seminar", "", seminar, ""]
+        lines += [f"## {seminar_title or 'Seminar'}", "", seminar, ""]
     supplementary = payload["supplementary_summaries"]
     if supplementary:
         lines += ["## Additional Information", ""]
@@ -382,12 +473,14 @@ def _compose(_calls, task, media_source, sections, resource_summaries, resources
     return "\n".join(lines).strip(), payload
 
 
-def _review(calls, markdown, payload, has_resources):
-    if len(markdown) > 30000:
+def _review(calls, markdown, payload, has_resources, rewrite=True):
+    if not rewrite or len(markdown) > 30000:
         messages = [
             {"role": "system", "content":
              "Audit these study notes without rewriting them. Identify unsupported claims, misplaced "
-             "citations, duplicated Additional Information, structural problems, and important omissions. "
+             "source citations, duplicated Additional Information, structural problems, malformed LaTeX, "
+             "repeated lecture headings, transcript-like chronology, and important omissions. Timestamps "
+             "and screenshots should not appear. "
              "Return a concise issue list. An empty list means no material issue was found."},
             {"role": "user", "content": json.dumps({"draft": markdown, "evidence": payload,
                                                      "additional_sources_present": has_resources},
@@ -395,11 +488,12 @@ def _review(calls, markdown, payload, has_resources):
         ]
         result = calls.complete(messages, AUDIT_SCHEMA, num_ctx=65536,
                                 num_predict=1600, max_chars=200000)
-        return markdown, result["issues"]
+        return _clean_study_markdown(markdown), result["issues"]
     messages = [
         {"role": "system", "content":
          "Audit and revise these study notes. Preserve supported detail. Fix unsupported claims, "
-         "misplaced citations, malformed structure, and unclear wording. Ensure the Seminar section is "
+         "misplaced source citations, malformed LaTeX, repeated headings, chronological transcript-like "
+         "wording, and unclear prose. Remove timestamps and screenshots. Ensure the Seminar section is "
          "separate when present. Ensure Additional Information contains only genuinely additive material "
          "and has source citations. Return the complete revised Markdown and a short issue list."},
         {"role": "user", "content": json.dumps({"draft": markdown, "evidence": payload,
@@ -408,7 +502,10 @@ def _review(calls, markdown, payload, has_resources):
     ]
     result = calls.complete(messages, REVIEW_SCHEMA, num_ctx=131072,
                             num_predict=9000, max_chars=200000)
-    return result["markdown"].strip(), result["issues"]
+    revised = _clean_study_markdown(result["markdown"])
+    if not has_resources:
+        revised = re.sub(r"(?ms)^## Additional Information\s*$.*?(?=^## |\Z)", "", revised)
+    return revised.strip(), result["issues"]
 
 
 def _fallback_notes(task, sections, resources, resource_summaries, research_summaries,
@@ -502,6 +599,7 @@ def _resume_composition(output, model, task, progress=None):
         markdown, review_issues = _review(
             calls, markdown, payload,
             bool(research_summaries or (not documents_are_primary and resource_summaries)),
+            rewrite=documents_are_primary,
         )
         output.write_text(markdown.rstrip() + "\n", encoding="utf-8")
         status = "finished"
@@ -657,7 +755,8 @@ def run_workflow(inputs, output, model, task="Create detailed English study note
             )
             try:
                 markdown, review_issues = _review(calls, markdown, payload,
-                                                  bool(resource_summaries or research_summaries))
+                                                  bool(resource_summaries or research_summaries),
+                                                  rewrite=documents_are_primary)
             except (ModelError, KeyError, TypeError, ValueError) as exc:
                 trace.emit("review_failed", error=str(exc))
             output.write_text(markdown.rstrip() + "\n", encoding="utf-8")
