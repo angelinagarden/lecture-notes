@@ -51,6 +51,29 @@ def test_document_only_workflow_returns_cited_notes(tmp_path):
     assert progress[-1].startswith("Saved notes")
 
 
+def test_research_ask_always_requests_user_decision(tmp_path):
+    source = tmp_path / "reading.md"
+    source.write_text("A supplied source is sufficient for the requested notes.")
+    final = ("# Reading Notes\n\n## Main Point\n\nThe supplied source is sufficient."
+             "\n\n## Sources\n\n- [S1] reading.md")
+    model = WorkflowModel([
+        {"markdown": "The supplied source is sufficient [S1, document].",
+         "main_points": ["Source sufficiency"]},
+        {"needed": False, "reason": "The source already covers the task.",
+         "queries": ["optional background for source topic"]},
+        {"issues": [], "markdown": final},
+    ])
+    decisions = []
+    stats = run_workflow(
+        [source], tmp_path / "notes.md", model, research_policy="ask",
+        ask_research=lambda plan: decisions.append(plan) or False,
+    )
+    assert stats["status"] == "finished"
+    assert len(decisions) == 1
+    assert decisions[0]["needed"] is False
+    assert decisions[0]["queries"] == ["optional background for source topic"]
+
+
 def test_workflow_returns_fallback_when_model_is_offline(tmp_path):
     source = tmp_path / "reading.txt"
     source.write_text("A source fact that should remain available in fallback notes.")

@@ -68,6 +68,10 @@ uv run lecture-notes create lecture.mp4 slides.pptx reading.pdf article.docx \
 When only reading material is supplied, the interactive CLI asks whether the
 input set is complete and then creates notes from it. Automated runs use
 `--non-interactive` together with `--research yes` or `--research no`.
+With `--research ask`, the agent always reports whether it recommends a small
+web search, shows possible queries, and asks whether it may find additional
+useful facts. `--research yes` and `--research no` make that decision without a
+prompt.
 
 Timestamped transcript segments and video frames are retained as internal
 evidence. The student-facing Markdown omits timestamps and routine screenshots.

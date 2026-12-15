@@ -109,10 +109,19 @@ def main():
                 parser.error("Use --research yes or --research no with --non-interactive")
 
             def ask_research(plan):
-                print("The agent recommends web research: " + plan["reason"])
+                if plan.get("needed"):
+                    print("The agent recommends a small web search. " + plan["reason"])
+                else:
+                    print(
+                        "The agent considers the supplied material sufficient. "
+                        + plan["reason"]
+                    )
                 if plan.get("queries"):
-                    print("Proposed searches: " + "; ".join(plan["queries"]))
-                return input("Allow this research? [y/N] ").strip().casefold() in {"y", "yes"}
+                    print("Possible searches")
+                    for query in plan["queries"]:
+                        print("- " + query)
+                answer = input("Allow the agent to find additional useful facts? [y/N] ")
+                return answer.strip().casefold() in {"y", "yes"}
 
             def report_progress(message):
                 print(f"[lecture-notes] {message}", file=sys.stderr, flush=True)

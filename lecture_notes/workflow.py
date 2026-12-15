@@ -332,8 +332,9 @@ def _plan_research(calls, task, sections, resource_summaries):
         {"role": "system", "content":
          "Decide whether a small web search would materially improve these student notes. Research "
          "is useful for resolving terminology, adding a concise modern application, or clarifying an "
-         "explicit gap. It is unnecessary when the supplied evidence is already sufficient. Return up "
-         "to three precise search queries. Do not perform research yourself."},
+         "explicit gap. It is unnecessary when the supplied evidence is already sufficient. Always "
+         "return one to three precise optional search queries so the user can override your "
+         "recommendation. Do not perform research yourself."},
         {"role": "user", "content": json.dumps(evidence, ensure_ascii=False)},
     ]
     return calls.complete(messages, RESEARCH_PLAN_SCHEMA, num_ctx=32768,
@@ -822,7 +823,8 @@ def run_workflow(inputs, output, model, task="Create detailed English study note
         resource_summaries = _summarize_resources(
             calls, resources, lecture_outline, supplementary=not documents_are_primary
         )
-        plan = {"needed": False, "reason": "Research disabled.", "queries": []}
+        plan = {"needed": False, "reason": "No research recommendation was available.",
+                "queries": []}
         try:
             if progress:
                 progress("Checking whether optional web research would add useful information.")
@@ -831,7 +833,7 @@ def run_workflow(inputs, output, model, task="Create detailed English study note
             trace.emit("research_plan_failed", error=str(exc))
         trace.emit("research_plan", plan=plan)
         allowed = research_policy == "yes"
-        if research_policy == "ask" and plan.get("needed"):
+        if research_policy == "ask":
             allowed = bool(ask_research and ask_research(plan))
         if allowed and plan.get("queries"):
             found = research_web(plan["queries"])
@@ -843,8 +845,9 @@ def run_workflow(inputs, output, model, task="Create detailed English study note
             new_summaries = _summarize_resources(calls, found, lecture_outline)
             research_summaries.extend(new_summaries)
             trace.emit("research_completed", sources=len(found))
-        elif plan.get("needed"):
-            trace.emit("research_skipped", reason="User declined or policy disabled research.")
+        elif plan.get("queries"):
+            trace.emit("research_skipped", recommendation=bool(plan.get("needed")),
+                       reason="User declined or policy disabled research.")
         try:
             if progress:
                 progress("Assembling the complete notes.")
