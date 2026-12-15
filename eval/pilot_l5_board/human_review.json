@@ -1,0 +1,18 @@
+{
+  "annotation_status": "pending human review",
+  "reviewer": "",
+  "date": "",
+  "scores": {
+    "coverage_1_to_5": null,
+    "factual_precision_1_to_5": null,
+    "visual_information_1_to_5": null,
+    "organization_1_to_5": null,
+    "study_usefulness_1_to_5": null,
+    "mathematical_consistency_1_to_5": null
+  },
+  "unsupported_claims": [],
+  "important_omissions": [],
+  "visual_errors": [],
+  "formula_errors": [],
+  "comments": ""
+}

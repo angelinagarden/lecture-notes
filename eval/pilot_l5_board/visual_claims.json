@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "annotation_status": "Pending independent frame-by-frame human verification.",
+  "instructions": "Verify that these formulas are legible on the blackboard and adjust aliases only after watching the interval.",
+  "claims": [
+    {
+      "id": "board_diagonal_A",
+      "description": "The board identifies A as the diagonal precision matrix with alpha_j entries.",
+      "evidence": "Blackboard around 00:08:00",
+      "required": [["A"], ["diagonal"], ["alpha", "\\alpha_j"]],
+      "forbidden": []
+    },
+    {
+      "id": "board_C_covariance",
+      "description": "The board uses C for the inverse negative Hessian and C inverse in the quadratic form.",
+      "evidence": "Blackboard around 00:16:00–00:19:40",
+      "required": [["covariance matrix"], ["inverse negative Hessian", "(-\\mathbf{H})^{-1}"], ["\\mathbf{C}^{-1}"]],
+      "forbidden": ["precision matrix C"]
+    }
+  ]
+}

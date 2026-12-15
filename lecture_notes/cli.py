@@ -23,6 +23,8 @@ def main():
     create.add_argument("--research", choices=["ask", "yes", "no"], default="ask")
     create.add_argument("--non-interactive", action="store_true")
     create.add_argument("--asr-model", default="small")
+    create.add_argument("--captions", choices=["auto", "yes", "no"], default="auto",
+                        help="Prefer, require, or disable YouTube captions before local ASR")
     create.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
     create.add_argument("--provider", choices=["ollama", "openai"], default="ollama")
     create.add_argument("--model", help="Model name. Defaults to qwen3-vl:8b-instruct for Ollama")
@@ -132,7 +134,8 @@ def main():
                                  args.task, args.asr_model, args.device, args.transcript,
                                  args.research, None if args.non_interactive else ask_research,
                                  args.start, args.end, frame_interval, args.resume,
-                                 profile["max_gap"], profile["batch"], report_progress)
+                                 profile["max_gap"], profile["batch"], report_progress,
+                                 caption_policy=args.captions)
             print(json.dumps(stats, indent=2))
             if stats["status"] != "finished":
                 sys.exit(2)

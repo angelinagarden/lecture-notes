@@ -89,6 +89,14 @@ def test_clean_study_markdown_removes_navigation_and_repairs_latex():
     assert r"\int" in cleaned
 
 
+def test_validation_detects_inconsistent_gaussian_matrix_convention():
+    draft = (r"# Notes" + "\n\n" + "Explanation. " * 30
+             + r"The precision matrix $ \mathbf{C} $ is positive definite. "
+             + r"The integral is $(2\pi)^{d/2} \sqrt{\det(\mathbf{C})}$.")
+    assert any("both a precision and a covariance" in issue
+               for issue in validate_workflow_notes(draft, True, False))
+
+
 def test_section_incomplete_detects_truncated_sentence():
     assert _section_is_incomplete({"markdown": "A complete paragraph.\n\nThe Bayesian column under"})
     assert not _section_is_incomplete({"markdown": "A complete paragraph.\n\nFinal conclusion."})

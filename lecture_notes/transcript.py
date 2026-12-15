@@ -1,6 +1,10 @@
 import hashlib
 import json
 import math
+import re
+import shutil
+import subprocess
+import tempfile
 import time
 from pathlib import Path
 
@@ -39,6 +43,90 @@ def fingerprint(path):
 
 def render(segments):
     return "\n".join(f"[{timestamp(s['start'])}–{timestamp(s['end'])}] {s['text'].strip()}" for s in segments)
+
+
+def _caption_rows(raw, start=0, end=None):
+    if not math.isfinite(start) or start < 0 or (
+        end is not None and (not math.isfinite(end) or end <= start)
+    ):
+        raise ValueError("Require finite 0 <= start < end.")
+    rows = []
+    previous = ""
+    for event in raw.get("events", []):
+        event_start = event.get("tStartMs", 0) / 1000
+        event_end = event_start + event.get("dDurationMs", 0) / 1000
+        if event_end <= start or (end is not None and event_start >= end):
+            continue
+        text = "".join(part.get("utf8", "") for part in event.get("segs", []))
+        text = re.sub(r"\s+", " ", text).strip()
+        if not text or text == previous:
+            continue
+        previous = text
+        row_start = max(start, event_start)
+        row_end = min(end, event_end) if end is not None else event_end
+        if row_end <= row_start:
+            row_end = row_start + 0.001
+        rows.append({"start": round(row_start, 3), "end": round(row_end, 3),
+                     "text": text, "avg_logprob": None})
+    return rows
+
+
+def youtube_captions(url, output, start=0, end=None):
+    """Download YouTube's original captions and convert JSON3 to transcript JSON."""
+    executable = shutil.which("yt-dlp")
+    if not executable:
+        raise RuntimeError("yt-dlp is required to retrieve YouTube captions.")
+    output = Path(output)
+    if output.exists():
+        raise ValueError(f"Refusing to overwrite transcript: {output}")
+    trace = Trace(output.with_suffix(".captions.trace.jsonl"))
+    began = time.monotonic()
+    try:
+        with tempfile.TemporaryDirectory(prefix="lecture-captions-") as directory:
+            template = str(Path(directory) / "captions.%(ext)s")
+            trace.emit("caption_request", source=str(url), start=start, end=end,
+                       languages=[".*-orig", "en", "ru"], preference="sequential")
+            attempts = []
+            candidates = []
+            for language_selector in (".*-orig", "en", "ru"):
+                command = [executable, "--no-playlist", "--skip-download", "--write-subs",
+                           "--write-auto-subs", "--sub-langs", language_selector,
+                           "--sub-format", "json3", "-o", template, str(url)]
+                result = subprocess.run(command, check=False, text=True, capture_output=True,
+                                        timeout=300)
+                attempts.append({"language": language_selector,
+                                 "returncode": result.returncode,
+                                 "stderr": result.stderr[-1000:]})
+                candidates = sorted(Path(directory).glob("captions.*.json3"))
+                if candidates:
+                    break
+            if not candidates:
+                raise ValueError(
+                    "YouTube did not provide a usable caption track. "
+                    f"yt-dlp attempts: {attempts}"
+                )
+            original = [path for path in candidates if "-orig." in path.name]
+            chosen = original[0] if original else candidates[0]
+            language = chosen.name.removeprefix("captions.").removesuffix(".json3")
+            raw = json.loads(chosen.read_text(encoding="utf-8"))
+        rows = _caption_rows(raw, start, end)
+        if not rows:
+            raise ValueError("The selected YouTube caption interval contains no text.")
+        data = {"source": str(url),
+                "asr": {"model": "youtube-captions", "device": "remote",
+                        "language": language},
+                "segments": rows}
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n",
+                          encoding="utf-8")
+        trace.emit("caption_result", language=language, segments=len(rows),
+                   latency_s=time.monotonic() - began, output_sha256=fingerprint(output))
+        return data
+    except Exception as exc:
+        trace.emit("caption_error", error=str(exc), latency_s=time.monotonic() - began)
+        raise
+    finally:
+        trace.close()
 
 
 def transcribe(media, output, model="small.en", device="cpu", start=0, end=None):

@@ -17,11 +17,12 @@ The agent transcribes video and audio recordings into notes with optional additi
 The current `create` command accepts one lecture recording plus any number of
 additional resources. It transcribes audio, samples changing slides and
 whiteboards, analyzes the frames with a local vision-language model, creates
-notes in chronological sections, and performs a final source review. Supported
+conceptual study notes, and performs a final source review. Supported
 resources are PDF, DOCX, PPTX, Markdown, text, and webpages.
 
-All model inference remains local. Web access occurs only for a user-supplied
-URL, a YouTube download, or research that the user explicitly approves.
+Model inference is local by default, with an explicit API option described
+below. Web access occurs for a user-supplied URL, a YouTube video or caption
+download, approved research, or an explicitly selected API provider.
 
 Requirements are Python 3.11+, `uv`, FFmpeg, and Ollama 0.12.7 or newer. Install
 the project and pull a local vision model:
@@ -47,6 +48,14 @@ batch, every lecture section, assembly, and the final audit. The default
 least every three minutes. Use `--quality fast` for 90-second sampling or
 `--quality thorough` for the dense 20-second sampling used by the pilot. An
 explicit `--frame-interval` overrides the selected profile.
+
+For a YouTube URL, `create` first retrieves the original subtitle or automatic
+caption track. This was substantially more accurate than local Whisper on the
+Russian and English technical speech in the blackboard pilot. If YouTube has no
+usable track, the default `--captions auto` falls back to local Whisper. Use
+`--captions yes` to require YouTube captions or `--captions no` to force local
+transcription. A local media file always uses Whisper. Supplying `--transcript`
+uses that transcript directly.
 
 Add resources as more positional inputs:
 
@@ -126,6 +135,11 @@ uv run lecture-notes eval-pilot \
 
 See [`eval/pilot_l1/README.md`](eval/pilot_l1/README.md) for the human annotation
 tasks, metrics and evaluation limitations.
+
+The first 20 minutes of the blackboard-heavy Lecture 5 pilot have a separate
+formula and visual claim set in
+[`eval/pilot_l5_board/README.md`](eval/pilot_l5_board/README.md). Its labels are
+still pending independent human verification.
 
 # M2/M3 legacy agent and frozen evaluations
 

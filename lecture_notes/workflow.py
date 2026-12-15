@@ -22,7 +22,7 @@ from .resources import (
     research_web,
 )
 from .trace import Trace
-from .transcript import load_transcript, render, timestamp, transcribe
+from .transcript import load_transcript, render, timestamp, transcribe, youtube_captions
 
 RESEARCH_PLAN_SCHEMA = {
     "type": "object",
@@ -110,6 +110,31 @@ def validate_workflow_notes(markdown, has_lecture, has_resources):
         issues.append("Additional resources require an Additional Information section.")
     if has_resources and not __import__("re").search(r"\[S\d+[^\]]*\]", markdown):
         issues.append("Additional information needs source identifiers.")
+    compact = re.sub(r"\s+", " ", markdown)
+    c_is_precision = bool(re.search(
+        r"(?:precision matrix(?:\*{0,2})?\s*\$?\s*\\mathbf\{C\}|"
+        r"\\mathbf\{C\}\s*\$?.{0,50}\bprecision matrix)",
+        compact, re.IGNORECASE,
+    ))
+    c_is_covariance = bool(re.search(
+        r"(?:covariance matrix(?:\*{0,2})?\s*\$?\s*\\mathbf\{C\}|"
+        r"\\mathbf\{C\}\s*\$?.{0,50}\bcovariance matrix)",
+        compact, re.IGNORECASE,
+    ))
+    positive_c_determinant = bool(re.search(
+        r"\(2\\pi\)\^\{d/2\}\s*(?:\\sqrt\{\\det\(\\mathbf\{C\}\)\}|"
+        r"\\det\(\\mathbf\{C\}\)\^\{1/2\})",
+        markdown,
+    ))
+    inverse_c_determinant = bool(re.search(
+        r"\(2\\pi\)\^\{d/2\}.*?(?:\\frac\{1\}\{\\sqrt\{\\det\(\\mathbf\{C\}\)\}\}|"
+        r"\\det\(\\mathbf\{C\}\)\^\{-1/2\})",
+        markdown,
+    ))
+    if c_is_precision and positive_c_determinant:
+        issues.append("Gaussian integral treats C as both a precision and a covariance matrix.")
+    if c_is_covariance and inverse_c_determinant:
+        issues.append("Gaussian integral treats C as both a covariance and a precision matrix.")
     return issues
 
 
@@ -164,7 +189,10 @@ def _section_fallback(start, end, segments, visuals):
     lines = [f"## Evidence from {timestamp(start)}–{timestamp(end)}"]
     for row in selected[:12]:
         lines.append(f"- {row['text'].strip()} [Lecture {timestamp(row['start'])}]")
-    for frame in [item for item in visuals if start <= item["time"] < end and item.get("important")][:4]:
+    important = [item for item in visuals
+                 if start <= item["time"] < end and item.get("important")]
+    stride = max(1, len(important) // 12)
+    for frame in important[::stride][:12]:
         lines.append(f"- {frame.get('summary', '').strip()} [Video {frame['timestamp']}]")
     if len(lines) == 1:
         lines.append("- No usable evidence was recovered for this interval.")
@@ -197,20 +225,40 @@ def _summarize_interval(calls, task, segments, visuals, start, end):
          "\\text{}. Never include your own trial "
          "calculations, discarded answers, or self-corrections. Include a wrong answer only when the "
          "speaker explicitly discusses it, and label the correction clearly. Do not infer numerical "
-         "inputs that are absent from the transcript and visible evidence."},
+         "inputs that are absent from the transcript and visible evidence. Before returning, verify "
+         "every displayed equation for sign consistency, matrix dimensions, determinant powers, and "
+         "the distinction between covariance and precision. Preserve the lecture's notation. If P is "
+         "a precision matrix, the Gaussian integral contains det(P)^(-1/2). Equivalently, if C=P^(-1) "
+         "is the covariance, it contains det(C)^(1/2). Define the Hessian sign convention once and use "
+         "it consistently."},
         {"role": "user", "content": json.dumps({"task": task, **evidence}, ensure_ascii=False)},
     ]
     try:
         result = calls.complete(messages, SECTION_SCHEMA, num_ctx=65536,
-                                num_predict=5000, max_chars=70000)
+                                num_predict=4500, max_chars=70000)
         return {"start": start, "end": end, "title": result["title"],
                 "markdown": result["markdown"].strip(), "key_points": result["key_points"],
                 "fallback": False}
-    except (ModelError, KeyError, TypeError, ValueError) as exc:
+    except (ModelError, KeyError, TypeError, ValueError) as first_exc:
+        retry_messages = [dict(message) for message in messages]
+        retry_messages[0] = {"role": "system", "content": messages[0]["content"] +
+                             " The previous attempt was too long or malformed. Return at most 700 "
+                             "words with no recap, reflection questions, visual-summary section, or "
+                             "repeated formulas. Prioritize information legible on the board when the "
+                             "transcript is corrupted."}
+        try:
+            result = calls.complete(retry_messages, SECTION_SCHEMA, num_ctx=65536,
+                                    num_predict=3500, max_chars=70000)
+            return {"start": start, "end": end, "title": result["title"],
+                    "markdown": result["markdown"].strip(),
+                    "key_points": result["key_points"], "fallback": False,
+                    "retried": True}
+        except (ModelError, KeyError, TypeError, ValueError) as exc:
+            error = f"Initial attempt: {first_exc}; condensed retry: {exc}"
         return {"start": start, "end": end,
                 "title": f"Evidence from {timestamp(start)}",
                 "markdown": _section_fallback(start, end, segments, visuals),
-                "key_points": [], "fallback": True, "error": str(exc)}
+                "key_points": [], "fallback": True, "error": error}
 
 
 def _summarize_sections(calls, task, segments, visuals, duration, progress=None):
@@ -342,7 +390,9 @@ def _normalize_synthesis_body(title, markdown):
 
 def _synthesize_part(calls, task, label, sections):
     raw = [{"interval_title": section["title"], "draft": section["markdown"],
-            "key_points": section.get("key_points", [])} for section in sections]
+            "key_points": section.get("key_points", []),
+            "evidence_status": "fallback" if section.get("fallback") else "model_draft"}
+           for section in sections]
     messages = [
         {"role": "system", "content":
          f"Turn the supplied interval drafts into one cohesive {label.casefold()} study guide. "
@@ -356,7 +406,14 @@ def _synthesize_part(calls, task, label, sections):
          "causal graph with Mermaid or a compact text diagram. Explain other board content directly. "
          "Write standard valid LaTeX using commands such as \\int, \\sum, \\prod, \\dots, \\mid, "
          "\\ge, and \\sim. Keep mathematical operators outside \\text{}. Use display math for long "
-         "derivations. Keep this part below 3,500 words. Do not add facts absent from the evidence."},
+         "derivations. Keep this part below 3,500 words. Do not add facts absent from the evidence. "
+         "If an interval is marked as fallback or contains sparse extractive evidence, state only what "
+         "that evidence supports. Never complete the expected textbook topic from general knowledge. "
+         "Check every equation for sign consistency, matrix dimensions, determinant powers, and the "
+         "distinction between covariance and precision. Preserve the source notation. A Gaussian "
+         "integral contributes det(P)^(-1/2) when P is precision, or det(C)^(1/2) when C=P^(-1) is "
+         "covariance. Remove implementation advice, comparisons, "
+         "or applications that do not appear in the interval drafts."},
         {"role": "user", "content": json.dumps({"task": task, "part": label,
                                                    "interval_drafts": raw},
                                                   ensure_ascii=False)},
@@ -474,7 +531,7 @@ def _compose(calls, task, media_source, sections, resource_summaries, resources,
 
 
 def _review(calls, markdown, payload, has_resources, rewrite=True):
-    if not rewrite or len(markdown) > 30000:
+    if len(markdown) > 30000:
         messages = [
             {"role": "system", "content":
              "Audit these study notes without rewriting them. Identify unsupported claims, misplaced "
@@ -489,6 +546,32 @@ def _review(calls, markdown, payload, has_resources, rewrite=True):
         result = calls.complete(messages, AUDIT_SCHEMA, num_ctx=65536,
                                 num_predict=1600, max_chars=200000)
         return _clean_study_markdown(markdown), result["issues"]
+    if not rewrite:
+        messages = [
+            {"role": "system", "content":
+             "Perform a minimal evidence-grounded correction of these study notes and return the "
+             "complete Markdown. Preserve the title, useful organization, source list, and supported "
+             "detail. Do not add sections, background knowledge, examples, applications, comparisons, "
+             "or implementation advice. Remove or qualify unsupported claims. Correct malformed LaTeX "
+             "and mathematical errors. Check signs, matrix dimensions, determinant exponents, and "
+             "covariance versus precision. Preserve the source notation. A Gaussian integral contains "
+             "det(P)^(-1/2) when P is precision, or det(C)^(1/2) when C=P^(-1) is covariance. Keep the "
+             "Hessian sign convention consistent. "
+             "Remove timestamps, screenshots, transcript-like chronology, and repeated headings. "
+             "Return a concise issue list describing material corrections."},
+            {"role": "user", "content": json.dumps(
+                {"draft": markdown, "evidence": payload,
+                 "additional_sources_present": has_resources}, ensure_ascii=False
+            )},
+        ]
+        result = calls.complete(messages, REVIEW_SCHEMA, num_ctx=131072,
+                                num_predict=9000, max_chars=200000)
+        revised = _clean_study_markdown(result["markdown"])
+        if not has_resources:
+            revised = re.sub(
+                r"(?ms)^## Additional Information\s*$.*?(?=^## |\Z)", "", revised
+            )
+        return revised.strip(), result["issues"]
     messages = [
         {"role": "system", "content":
          "Audit and revise these study notes. Preserve supported detail. Fix unsupported claims, "
@@ -638,9 +721,11 @@ def run_workflow(inputs, output, model, task="Create detailed English study note
                  asr_model="small", device="cpu", transcript_path=None,
                  research_policy="ask", ask_research=None, start=0, end=None,
                  frame_interval=45, resume=False, frame_max_gap=180,
-                 visual_batch_size=8, progress=None):
+                 visual_batch_size=8, progress=None, caption_policy="auto"):
     if research_policy not in {"ask", "yes", "no"}:
         raise ValueError("research_policy must be ask, yes, or no.")
+    if caption_policy not in {"auto", "yes", "no"}:
+        raise ValueError("caption_policy must be auto, yes, or no.")
     output = Path(output)
     if resume:
         return _resume_composition(output, model, task, progress)
@@ -680,10 +765,24 @@ def run_workflow(inputs, output, model, task="Create detailed English study note
                 progress(f"Loaded {len(transcript_data['segments'])} transcript segments.")
         elif media:
             try:
-                if progress:
-                    progress("Transcribing the lecture audio.")
                 transcript_file = artifacts / "transcript.json"
-                transcript_data = transcribe(media, transcript_file, asr_model, device, start, end)
+                if is_youtube_url(media_source or "") and caption_policy != "no":
+                    if progress:
+                        progress("Retrieving the original YouTube caption track.")
+                    try:
+                        transcript_data = youtube_captions(media_source, transcript_file, start, end)
+                        trace.emit("youtube_captions_ready", path=str(transcript_file),
+                                   segments=len(transcript_data["segments"]))
+                    except Exception as exc:  # noqa: BLE001 - captions have a local ASR fallback
+                        trace.emit("youtube_captions_failed", error=str(exc))
+                        if caption_policy == "yes":
+                            raise
+                if transcript_data is None:
+                    if progress:
+                        progress("Transcribing the lecture audio locally.")
+                    transcript_data = transcribe(
+                        media, transcript_file, asr_model, device, start, end
+                    )
                 trace.emit("transcript_ready", path=str(transcript_file),
                            segments=len(transcript_data["segments"]))
                 if progress:
