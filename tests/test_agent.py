@@ -60,10 +60,13 @@ def test_model_selects_tools_recovers_and_stops(transcript, tmp_path):
 
 
 def test_step_limit_is_not_success(transcript, tmp_path):
-    result = run(transcript, "Summarize", tmp_path / "notes.md",
+    output = tmp_path / "notes.md"
+    result = run(transcript, "Summarize", output,
                  ScriptedModel([action("search_transcript", query="missing")]), 10, 30, max_steps=1)
     assert result["status"] == "step_limit"
-    assert not result["has_draft"]
+    assert result["has_draft"]
+    assert result["notes_returned"]
+    assert "# Lecture Notes" in output.read_text()
 
 
 def test_model_timeout_recovery(transcript, tmp_path):

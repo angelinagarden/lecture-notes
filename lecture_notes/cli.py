@@ -1,17 +1,47 @@
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
 
 from .agent import VARIANTS, run
-from .model import Ollama
+from .media import MEDIA_SUFFIXES, is_youtube_url
+from .model import Ollama, OpenAIResponses
 from .transcript import transcribe
+from .workflow import run_workflow
 
 
 def main():
     parser = argparse.ArgumentParser(description="Local lecture notes: transcribe, run agent, evaluate.")
     sub = parser.add_subparsers(dest="command", required=True)
+    create = sub.add_parser("create", help="End-to-end interactive multimodal notes workflow")
+    create.add_argument("inputs", nargs="+", help="Lecture media/YouTube URL and optional resources")
+    create.add_argument("--output", type=Path, required=True)
+    create.add_argument("--task", default="Create detailed English study notes.")
+    create.add_argument("--transcript", type=Path, help="Reuse a timestamped transcript")
+    create.add_argument("--research", choices=["ask", "yes", "no"], default="ask")
+    create.add_argument("--non-interactive", action="store_true")
+    create.add_argument("--asr-model", default="small")
+    create.add_argument("--captions", choices=["auto", "yes", "no"], default="auto",
+                        help="Prefer, require, or disable YouTube captions before local ASR")
+    create.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
+    create.add_argument("--provider", choices=["ollama", "openai"], default="ollama")
+    create.add_argument("--model", help="Model name. Defaults to qwen3-vl:8b-instruct for Ollama")
+    create.add_argument("--api-base", default="https://api.openai.com/v1",
+                        help="Responses API base URL for --provider openai")
+    create.add_argument("--api-key-env", default="OPENAI_API_KEY",
+                        help="Environment variable containing the API key")
+    create.add_argument("--timeout", type=float, default=600)
+    create.add_argument("--context-window", type=int, default=65536)
+    create.add_argument("--start", type=float, default=0)
+    create.add_argument("--end", type=float)
+    create.add_argument("--quality", choices=["fast", "balanced", "thorough"],
+                        default="balanced", help="Video sampling and visual-analysis depth")
+    create.add_argument("--frame-interval", type=int,
+                        help="Override the quality profile's frame sampling interval")
+    create.add_argument("--resume", action="store_true",
+                        help="Reuse saved evidence and retry final composition")
     prep = sub.add_parser("transcribe", help="Local ASR to reusable timestamped JSON")
     prep.add_argument("media", type=Path)
     prep.add_argument("--output", type=Path, required=True)
@@ -48,9 +78,77 @@ def main():
     evaluate.add_argument("--limit", type=int)
     evaluate.add_argument("--judge", action="store_true", help="Also run a local, fallible grounding/quality judge")
     evaluate.add_argument("--resume", action="store_true", help="Resume a matching interrupted evaluation; preserve partial traces")
+    pilot = sub.add_parser("eval-pilot", help="Evaluate one full-lecture notes file")
+    pilot.add_argument("--notes", type=Path, required=True)
+    pilot.add_argument("--output", type=Path, required=True)
+    pilot.add_argument("--key-claims", type=Path, default=Path("eval/key_claims.json"))
+    pilot.add_argument("--visual-claims", type=Path, default=Path("eval/pilot_l1/visual_claims.json"))
+    pilot.add_argument("--additional-claims", type=Path, default=Path("eval/pilot_l1/additional_claims.json"))
+    pilot.add_argument("--human-review", type=Path, default=Path("eval/pilot_l1/human_review.json"))
     args = parser.parse_args()
     try:
-        if args.command == "transcribe":
+        if args.command == "create":
+            profiles = {
+                "fast": {"interval": 90, "max_gap": 300, "batch": 10},
+                "balanced": {"interval": 45, "max_gap": 180, "batch": 8},
+                "thorough": {"interval": 20, "max_gap": 120, "batch": 6},
+            }
+            profile = profiles[args.quality]
+            frame_interval = args.frame_interval or profile["interval"]
+            if args.timeout <= 0 or frame_interval < 5 or args.context_window < 16384:
+                parser.error("--timeout must be positive, --frame-interval at least 5, and --context-window at least 16384")
+            inputs = list(args.inputs)
+            has_media = any(is_youtube_url(value) or Path(value).suffix.casefold() in MEDIA_SUFFIXES
+                            for value in inputs)
+            if not has_media and not args.non_interactive:
+                while input("You supplied reading material without a recording. Is this everything? [Y/n] ").strip().casefold() in {"n", "no"}:
+                    added = input("Add another file path or URL: ").strip()
+                    if added:
+                        inputs.append(added)
+            if args.non_interactive and args.research == "ask":
+                parser.error("Use --research yes or --research no with --non-interactive")
+
+            def ask_research(plan):
+                if plan.get("needed"):
+                    print("The agent recommends a small web search. " + plan["reason"])
+                else:
+                    print(
+                        "The agent considers the supplied material sufficient. "
+                        + plan["reason"]
+                    )
+                if plan.get("queries"):
+                    print("Possible searches")
+                    for query in plan["queries"]:
+                        print("- " + query)
+                answer = input("Allow the agent to find additional useful facts? [y/N] ")
+                return answer.strip().casefold() in {"y", "yes"}
+
+            def report_progress(message):
+                print(f"[lecture-notes] {message}", file=sys.stderr, flush=True)
+
+            if args.provider == "openai":
+                if not args.model:
+                    parser.error("--provider openai requires an explicit --model")
+                api_key = os.environ.get(args.api_key_env)
+                if not api_key:
+                    parser.error(f"Environment variable {args.api_key_env} is not set")
+                notes_model = OpenAIResponses(args.model, api_key, args.api_base,
+                                              args.timeout, args.context_window)
+            else:
+                notes_model = Ollama(args.model or "qwen3-vl:8b-instruct",
+                                     timeout=args.timeout, num_ctx=args.context_window)
+
+            stats = run_workflow(inputs, args.output,
+                                 notes_model,
+                                 args.task, args.asr_model, args.device, args.transcript,
+                                 args.research, None if args.non_interactive else ask_research,
+                                 args.start, args.end, frame_interval, args.resume,
+                                 profile["max_gap"], profile["batch"], report_progress,
+                                 caption_policy=args.captions)
+            print(json.dumps(stats, indent=2))
+            if stats["status"] != "finished":
+                sys.exit(2)
+        elif args.command == "transcribe":
             transcribe(args.media, args.output, args.asr_model, args.device, args.start, args.end)
         elif args.command == "run":
             if not 1 <= args.max_steps <= 30:
@@ -71,12 +169,18 @@ def main():
             print(json.dumps(stats, indent=2))
             if stats["status"] != "finished":
                 sys.exit(2)
-        else:
+        elif args.command == "eval":
             from .evaluation import evaluate
             if args.timeout <= 0:
                 parser.error("--timeout must be positive")
             evaluate(args.sample, args.output, Ollama(args.model, timeout=args.timeout),
                      args.limit, args.judge, args.resume, args.variants, args.key_claims)
+        else:
+            from .pilot_evaluation import evaluate_pilot
+            result = evaluate_pilot(args.notes, args.output, args.key_claims,
+                                    args.visual_claims, args.additional_claims,
+                                    args.human_review)
+            print(json.dumps(result, indent=2, ensure_ascii=False))
     except (ValueError, OSError, RuntimeError, ImportError, subprocess.SubprocessError) as exc:
         parser.exit(1, f"Error: {exc}\n")
 

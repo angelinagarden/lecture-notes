@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "annotation_status": "Drafted from captions and sampled frames on 2026-12-15; pending independent human verification.",
+  "metric": "Each check passes when every required alias group appears and no forbidden phrase appears. Labels are evaluation-only.",
+  "claims": [
+    {
+      "id": "linear_gaussian_likelihood",
+      "description": "The likelihood is Gaussian with linear-regression mean and noise variance beta inverse.",
+      "evidence": "YouTube captions 00:07:38–00:07:55 and blackboard frames",
+      "required": [["likelihood"], ["Gaussian", "normal distribution"], ["linear regression", "linear combination"], ["beta", "variance beta inverse"]],
+      "forbidden": []
+    },
+    {
+      "id": "diagonal_gaussian_prior",
+      "description": "The weights have a zero-mean Gaussian prior whose precision A is diagonal.",
+      "evidence": "YouTube captions 00:07:56–00:08:14 and blackboard frames",
+      "required": [["prior"], ["zero mean"], ["diagonal"], ["precision matrix"]],
+      "forbidden": []
+    },
+    {
+      "id": "feature_pruning",
+      "description": "As alpha_j tends to infinity, the prior for w_j collapses to zero and the feature can be removed.",
+      "evidence": "YouTube captions 00:08:18–00:08:38 and blackboard frames",
+      "required": [["alpha", "\\alpha_j"], ["infinity", "\\infty"], ["zero"], ["removing", "remove", "feature selection"]],
+      "forbidden": []
+    },
+    {
+      "id": "evidence_definition",
+      "description": "Evidence is the Bayes normalization constant obtained by integrating likelihood times prior over weights.",
+      "evidence": "YouTube captions 00:09:27–00:10:31 and blackboard frames",
+      "required": [["evidence", "marginal likelihood"], ["normalization constant"], ["integrating", "integrated", "integral"], ["likelihood"], ["prior"]],
+      "forbidden": []
+    },
+    {
+      "id": "maximum_evidence",
+      "description": "Alpha and beta are chosen to maximize evidence, which formalizes the preference for the simplest explanatory model.",
+      "evidence": "YouTube captions 00:10:31–00:11:37",
+      "required": [["maximum evidence"], ["hyperparameters"], ["maximize"], ["simple", "simplicity", "Occam"]],
+      "forbidden": []
+    },
+    {
+      "id": "negative_hessian",
+      "description": "At the mode, the Hessian of log Q is negative definite.",
+      "evidence": "YouTube captions 00:15:58–00:16:20 and blackboard frames",
+      "required": [["Hessian"], ["negative definite"], ["mode"]],
+      "forbidden": []
+    },
+    {
+      "id": "covariance_convention",
+      "description": "The lecture denotes the inverse negative Hessian by C, so C is the Gaussian covariance in this derivation.",
+      "evidence": "YouTube captions 00:19:09–00:19:39 and blackboard frames",
+      "required": [["covariance matrix"], ["inverse negative Hessian", "(-\\mathbf{H})^{-1}"]],
+      "forbidden": ["precision matrix C"]
+    },
+    {
+      "id": "gaussian_integral",
+      "description": "With C as covariance, the Gaussian integral contributes (2 pi)^(d/2) times sqrt(det(C)).",
+      "evidence": "YouTube captions 00:17:35–00:19:39 and blackboard frames",
+      "required": [["Gaussian integral", "unnormalized multivariate Gaussian"], ["(2\\pi)^{d/2}"], ["\\sqrt{\\det(\\mathbf{C})}"]],
+      "forbidden": []
+    }
+  ]
+}
