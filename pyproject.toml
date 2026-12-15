@@ -7,11 +7,18 @@ name = "local-lecture-notes"
 version = "0.1.0"
 description = "A small, traced local-model agent for grounded lecture notes"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "ddgs>=9",
+    "pillow>=11",
+    "pypdf>=6",
+    "python-docx>=1.1",
+    "python-pptx>=1",
+]
 
 [project.optional-dependencies]
 audio = ["faster-whisper==1.2.1", "av==16.0.1", "yt-dlp==2026.10.21"]
-dev = ["pytest>=8,<10", "pypdf>=6,<7"]
+cuda = ["nvidia-cublas-cu12==12.8.4.1", "nvidia-cudnn-cu12==9.10.2.21"]
+dev = ["pytest>=8,<10"]
 
 [project.scripts]
 lecture-notes = "lecture_notes.cli:main"

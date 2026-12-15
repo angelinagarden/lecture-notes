@@ -70,8 +70,31 @@ def _transcribe(media, output, model, device, start, end):
 
     Store the ASR output, not hidden reasoning. FFmpeg extracts a bounded clip.
     """
+    import ctypes
+    import importlib.util
     import subprocess
     import tempfile
+
+    if device == "cuda":
+        for module in ("nvidia.cublas", "nvidia.cudnn"):
+            spec = importlib.util.find_spec(module)
+            if spec and spec.submodule_search_locations:
+                library_dir = Path(next(iter(spec.submodule_search_locations))) / "lib"
+                preferred = ("libcublasLt.so", "libcublas.so", "libcudnn.so")
+                paths = sorted(
+                    library_dir.glob("*.so*"),
+                    key=lambda path: (
+                        next((index for index, name in enumerate(preferred)
+                              if path.name.startswith(name)), len(preferred)),
+                        path.name,
+                    ),
+                )
+                for library in paths:
+                    try:
+                        ctypes.CDLL(str(library), mode=ctypes.RTLD_GLOBAL)
+                    except OSError:
+                        pass
+
     from faster_whisper import BatchedInferencePipeline, WhisperModel
 
     output = Path(output)

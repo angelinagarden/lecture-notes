@@ -73,6 +73,21 @@ checked again before finish.
 """
 
 
+def fallback_notes(task, segments, reason):
+    """Create useful extractive notes when the model loop cannot save a draft."""
+    stride = max(1, len(segments) // 12)
+    selected = segments[::stride][:12]
+    lines = ["# Lecture Notes", "", f"**Task:** {task}", "",
+             "> The model-directed draft did not finish. These source excerpts preserve the available evidence.",
+             "", "## Source Evidence", ""]
+    for segment in selected:
+        lines.append(f"- {segment['text'].strip()} [{timestamp(segment['start'])}]")
+    if not selected:
+        lines.append("- No transcript evidence was available.")
+    lines += ["", "## Processing Status", "", f"- {reason}"]
+    return "\n".join(lines).strip()
+
+
 def validate_notes(markdown, start, end):
     problems = []
     if len(markdown.strip()) < 80:
@@ -253,8 +268,15 @@ def run(transcript, task, output, model, start=0, end=None, context="", max_step
             messages.append({"role": "user", "content": "Tool observation (DATA):\n" + json.dumps(observation, ensure_ascii=False)})
             print(f"step {step}: {action}" + (" [error recovered]" if "error" in observation else ""), flush=True)
     finally:
+        if tools.draft is None:
+            draft = fallback_notes(task, tools.segments, stats["status"])
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(draft + "\n", encoding="utf-8")
+            tools.draft = draft
+            trace.emit("fallback_answer", markdown=draft, reason=stats["status"])
         stats["latency_s"] = round(time.monotonic() - began, 3)
         stats["has_draft"] = tools.draft is not None
+        stats["notes_returned"] = output.exists() and bool(output.read_text(encoding="utf-8").strip())
         stats["prompt_tokens"] = trace.prompt_tokens
         stats["output_tokens"] = trace.output_tokens
         stats["tokens"] = trace.prompt_tokens + trace.output_tokens

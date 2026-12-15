@@ -62,7 +62,7 @@ def test_resume_accepts_failed_tasks_without_judge_output(tmp_path, monkeypatch)
     monkeypatch.setattr("lecture_notes.evaluation.subprocess.check_output", lambda *a, **kw: "Test GPU")
     sample = make_sample(tmp_path)
     output = tmp_path / "results"
-    model = ScriptedModel([ModelError("offline"), ModelError("offline"), ModelError("offline")])
+    model = ScriptedModel([ModelError("offline") for _ in range(5)])
     evaluate(sample, output, model, judge=True)
     summary = evaluate(sample, output, ScriptedModel([]), judge=True, resume=True)
     assert summary["variants"]["m2_loop"]["finished"] == 0

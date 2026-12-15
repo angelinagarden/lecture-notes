@@ -12,7 +12,78 @@
 
 The agent transcribes video and audio recordings into notes with optional additional context.
 
-# M2 MVP: running it
+# End-to-end multimodal workflow
+
+The current `create` command accepts one lecture recording plus any number of
+additional resources. It transcribes audio, samples changing slides and
+whiteboards, analyzes the frames with a local vision-language model, creates
+notes in chronological sections, and performs a final source review. Supported
+resources are PDF, DOCX, PPTX, Markdown, text, and webpages.
+
+All model inference remains local. Web access occurs only for a user-supplied
+URL, a YouTube download, or research that the user explicitly approves.
+
+Requirements are Python 3.11+, `uv`, FFmpeg, and Ollama 0.12.7 or newer. Install
+the project and pull a local vision model:
+
+```bash
+uv sync --frozen --extra audio --extra cuda --extra dev
+ollama pull qwen3-vl:8b-instruct
+ollama serve
+```
+
+In a second terminal, run Lecture 1 with interactive research approval:
+
+```bash
+uv run lecture-notes create \
+  'https://www.youtube.com/watch?v=XwR767IfQHI' \
+  --output runs/pilot-l1/notes.md \
+  --device cuda --model qwen3-vl:8b-instruct --research ask
+```
+
+Add resources as more positional inputs:
+
+```bash
+uv run lecture-notes create lecture.mp4 slides.pptx reading.pdf article.docx \
+  'https://example.org/reference' \
+  --output runs/lecture/notes.md --research ask
+```
+
+When only reading material is supplied, the interactive CLI asks whether the
+input set is complete and then creates notes from it. Automated runs use
+`--non-interactive` together with `--research yes` or `--research no`.
+
+The Markdown output uses `[Lecture HH:MM:SS]` for speech, `[Video HH:MM:SS]`
+for visible evidence, and `[S#, locator]` for additional sources. Supplementary
+material appears under `Additional Information`, with repeated lecture content
+removed during synthesis and review. Seminar material receives its own section.
+
+Each run also creates `notes.artifacts/` with the transcript, retained frames,
+visual observations, extracted evidence and intermediate section notes, plus a
+workflow trace and statistics file. If a model call or processing stage fails,
+the command preserves the best completed sections or produces extractive notes.
+`status=fallback` makes degraded delivery visible while `notes_returned` records
+whether the user still received a notes file.
+
+The quality-oriented pilot on an A100 80 GB can use `qwen3-vl:32b-instruct` and a 65,536
+token context window. The 8B model is the portable default.
+
+## Full-lecture pilot evaluation
+
+The Russian conspect is kept hidden from the note-producing workflow. Evaluate
+the generated Lecture 1 notes against the existing human-verified claims and the
+new visual/additional-source annotation files:
+
+```bash
+uv run lecture-notes eval-pilot \
+  --notes runs/pilot-l1/notes.md \
+  --output runs/pilot-l1/evaluation.json
+```
+
+See [`eval/pilot_l1/README.md`](eval/pilot_l1/README.md) for the human annotation
+tasks, metrics and evaluation limitations.
+
+# M2/M3 legacy agent and frozen evaluations
 
 This implementation follows the proposal above with a deliberately smaller scope.
 **All model inference is local.** The model chooses its next tool and arguments,
@@ -91,7 +162,8 @@ uv run lecture-notes run \
 
 This first runs local English ASR (`small.en`, CPU int8 by default), then the
 model-directed notes loop. It also saves the timestamped transcript and ASR trace.
-Video is accepted for its **audio track only**: slides/board text are not analyzed.
+This legacy `run` entry point uses the video's **audio track only**. Use `create`
+for slide and whiteboard analysis.
 Use `--asr-model small` for multilingual Whisper; multilingual quality is not evaluated.
 Prefer 2–10 minute sections for this MVP; whole-lecture coverage is not guaranteed.
 

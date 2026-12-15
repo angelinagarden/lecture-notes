@@ -6,6 +6,7 @@ This project uses the documented APIs below; it does not vendor their source.
 |---|---|---|
 | Ollama | Local inference server | MIT, https://github.com/ollama/ollama |
 | Qwen3-4B-Thinking-2507 (tested `qwen3:4b` tag) | Agent, baseline, optional judge | Apache-2.0, https://huggingface.co/Qwen/Qwen3-4B-Thinking-2507 |
+| Qwen3-VL 8B/32B | Local visual analysis and end-to-end notes | Apache-2.0, https://ollama.com/library/qwen3-vl |
 | faster-whisper | Local ASR | MIT, https://github.com/SYSTRAN/faster-whisper |
 | Whisper small.en weights | English speech recognition | MIT, https://huggingface.co/Systran/faster-whisper-small.en |
 | CTranslate2 | ASR inference | MIT, https://github.com/OpenNMT/CTranslate2 |
@@ -13,7 +14,11 @@ This project uses the documented APIs below; it does not vendor their source.
 | FFmpeg | Audio extraction | LGPL/GPL depending on installed build, https://ffmpeg.org/legal.html |
 | yt-dlp | Optional lecture download | Unlicense (some bundled components differ), https://github.com/yt-dlp/yt-dlp |
 | pytest | Tests | MIT, https://github.com/pytest-dev/pytest |
-| pypdf | Development-only reference inspection | BSD-3-Clause, https://github.com/py-pdf/pypdf |
+| pypdf | PDF resource extraction and reference inspection | BSD-3-Clause, https://github.com/py-pdf/pypdf |
+| Pillow | Frame comparison and image loading | MIT-CMU, https://python-pillow.github.io/ |
+| python-docx | DOCX resource extraction | MIT, https://python-docx.readthedocs.io/ |
+| python-pptx | PowerPoint resource extraction | MIT, https://python-pptx.readthedocs.io/ |
+| ddgs | User-approved web search | MIT, https://pypi.org/project/ddgs/ |
 
 Architecture: a small model-directed act/observe loop with bounded execution and
 an explicit operational decision summary. No external agent-framework code was copied.
