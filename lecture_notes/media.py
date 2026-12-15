@@ -116,8 +116,9 @@ def extract_keyframes(media, output_dir, start=0, end=None, interval=20,
     return kept
 
 
-def analyze_frames(model, frames, trace, output, batch_size=6):
+def analyze_frames(model, frames, trace, output, batch_size=8, progress=None):
     observations = []
+    batches = max(1, (len(frames) + batch_size - 1) // batch_size)
     for call, offset in enumerate(range(0, len(frames), batch_size), 1):
         batch = frames[offset:offset + batch_size]
         mapping = "\n".join(
@@ -149,6 +150,8 @@ def analyze_frames(model, frames, trace, output, batch_size=6):
                 observations.append({**frame, "kind": "unavailable", "visible_text": "",
                                      "summary": "Visual analysis failed for this frame.",
                                      "important": False, "uncertainty": str(exc)})
+        if progress:
+            progress(f"Analyzed visual batch {call}/{batches}.")
     Path(output).write_text(json.dumps(observations, ensure_ascii=False, indent=2) + "\n",
                             encoding="utf-8")
     return observations

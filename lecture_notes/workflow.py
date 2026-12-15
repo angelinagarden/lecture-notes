@@ -1,6 +1,7 @@
 import json
 import math
 import os
+import re
 import time
 from pathlib import Path
 
@@ -12,7 +13,7 @@ from .media import (
     extract_keyframes,
     is_youtube_url,
 )
-from .model import ModelError
+from .model import ModelError, _restore_json_latex
 from .resources import (
     DOCUMENT_SUFFIXES,
     extract_path,
@@ -55,13 +56,6 @@ RESOURCE_SCHEMA = {
     "additionalProperties": False,
 }
 
-FINAL_SCHEMA = {
-    "type": "object",
-    "properties": {"markdown": {"type": "string"}},
-    "required": ["markdown"],
-    "additionalProperties": False,
-}
-
 REVIEW_SCHEMA = {
     "type": "object",
     "properties": {
@@ -69,6 +63,13 @@ REVIEW_SCHEMA = {
         "markdown": {"type": "string"},
     },
     "required": ["issues", "markdown"],
+    "additionalProperties": False,
+}
+
+AUDIT_SCHEMA = {
+    "type": "object",
+    "properties": {"issues": {"type": "array", "items": {"type": "string"}}},
+    "required": ["issues"],
     "additionalProperties": False,
 }
 
@@ -158,41 +159,62 @@ def _section_fallback(start, end, segments, visuals):
     return "\n".join(lines)
 
 
-def _summarize_sections(calls, task, segments, visuals, duration):
+def _summarize_interval(calls, task, segments, visuals, start, end):
+    rows = [segment for segment in segments if start <= segment["start"] < end]
+    frames = [frame for frame in visuals if start <= frame["time"] < end]
+    evidence = {
+        "interval": f"{timestamp(start)}–{timestamp(end)}",
+        "transcript": render(rows),
+        "visual_observations": [{key: value for key, value in frame.items()
+                                  if key not in {"path", "difference"}} for frame in frames],
+    }
+    messages = [
+        {"role": "system", "content":
+         "Create detailed English study notes for one chronological lecture interval. Combine "
+         "speech and visual evidence. Preserve definitions, derivations, formulas, examples, "
+         "questions, corrections, and important qualifications. Distinguish the professor's "
+         "claims from student suggestions. Use [Lecture HH:MM:SS] for speech and "
+         "[Video HH:MM:SS] for slides or whiteboards. Mention uncertainty when evidence is "
+         "unclear. For an important visual, include its asset as ![short description](asset path), "
+         "using at most one image per topic. Return a useful section rather than a transcript. Keep "
+         "the section below 1,500 words so the structured response can finish. In JSON strings, "
+         "escape every LaTeX backslash as a double backslash. Never include your own trial "
+         "calculations, discarded answers, or self-corrections. Include a wrong answer only when the "
+         "speaker explicitly discusses it, and label the correction clearly. Do not infer numerical "
+         "inputs that are absent from the transcript and visible evidence."},
+        {"role": "user", "content": json.dumps({"task": task, **evidence}, ensure_ascii=False)},
+    ]
+    try:
+        result = calls.complete(messages, SECTION_SCHEMA, num_ctx=65536,
+                                num_predict=5000, max_chars=70000)
+        return {"start": start, "end": end, "title": result["title"],
+                "markdown": result["markdown"].strip(), "key_points": result["key_points"],
+                "fallback": False}
+    except (ModelError, KeyError, TypeError, ValueError) as exc:
+        return {"start": start, "end": end,
+                "title": f"Evidence from {timestamp(start)}",
+                "markdown": _section_fallback(start, end, segments, visuals),
+                "key_points": [], "fallback": True, "error": str(exc)}
+
+
+def _summarize_sections(calls, task, segments, visuals, duration, progress=None):
+    chunks = _time_chunks(segments, visuals, duration)
     sections = []
-    for start, end in _time_chunks(segments, visuals, duration):
-        rows = [segment for segment in segments if start <= segment["start"] < end]
-        frames = [frame for frame in visuals if start <= frame["time"] < end]
-        evidence = {
-            "interval": f"{timestamp(start)}–{timestamp(end)}",
-            "transcript": render(rows),
-            "visual_observations": [{key: value for key, value in frame.items()
-                                      if key not in {"path", "difference"}} for frame in frames],
-        }
-        messages = [
-            {"role": "system", "content":
-             "Create detailed English study notes for one chronological lecture interval. Combine "
-             "speech and visual evidence. Preserve definitions, derivations, formulas, examples, "
-             "questions, corrections, and important qualifications. Distinguish the professor's "
-             "claims from student suggestions. Use [Lecture HH:MM:SS] for speech and "
-             "[Video HH:MM:SS] for slides or whiteboards. Mention uncertainty when evidence is "
-             "unclear. For an important visual, include its asset as ![short description](asset path), "
-             "using at most one image per topic. Return a useful section rather than a transcript."},
-            {"role": "user", "content": json.dumps({"task": task, **evidence}, ensure_ascii=False)},
-        ]
-        try:
-            result = calls.complete(messages, SECTION_SCHEMA, num_ctx=65536,
-                                    num_predict=3500, max_chars=70000)
-            markdown = result["markdown"].strip()
-            sections.append({"start": start, "end": end, "title": result["title"],
-                             "markdown": markdown, "key_points": result["key_points"],
-                             "fallback": False})
-        except (ModelError, KeyError, TypeError, ValueError) as exc:
-            sections.append({"start": start, "end": end,
-                             "title": f"Evidence from {timestamp(start)}",
-                             "markdown": _section_fallback(start, end, segments, visuals),
-                             "key_points": [], "fallback": True, "error": str(exc)})
+    for index, (start, end) in enumerate(chunks, 1):
+        sections.append(_summarize_interval(calls, task, segments, visuals, start, end))
+        if progress:
+            progress(f"Drafted lecture section {index}/{len(chunks)}.")
     return sections
+
+
+def _section_is_incomplete(section):
+    lines = [line.strip() for line in section.get("markdown", "").splitlines() if line.strip()]
+    if not lines:
+        return True
+    tail = re.sub(r"[*_`>#]+$", "", lines[-1]).strip().casefold()
+    if re.search(r"\b(the|a|an|and|or|of|to|with|under|term|is|are|was|were)$", tail):
+        return True
+    return bool(len(tail) < 35 and not re.search(r"[.!?\])}]$", tail))
 
 
 def _summarize_resources(calls, resources, lecture_outline, supplementary=True):
@@ -220,13 +242,15 @@ def _summarize_resources(calls, resources, lecture_outline, supplementary=True):
                 }, ensure_ascii=False)},
             ]
             try:
-                partials.append(calls.complete(messages, RESOURCE_SCHEMA, num_ctx=65536,
-                                               num_predict=2500, max_chars=60000))
+                result = calls.complete(messages, RESOURCE_SCHEMA, num_ctx=65536,
+                                        num_predict=2500, max_chars=60000)
+                result["fallback"] = False
+                partials.append(result)
             except (ModelError, KeyError, TypeError, ValueError):
                 excerpt = passages[offset:offset + 5]
                 partials.append({"markdown": "\n".join(
                     f"- {row['text'][:500]} [{resource['id']}, {row['locator']}]" for row in excerpt),
-                    "main_points": [row["text"][:500] for row in excerpt]})
+                    "main_points": [row["text"][:500] for row in excerpt], "fallback": True})
         summaries.append({"id": resource["id"], "title": resource["title"],
                           "source": resource["source"], "parts": partials})
     return summaries
@@ -252,7 +276,7 @@ def _plan_research(calls, task, sections, resource_summaries):
                           num_predict=1000, max_chars=30000)
 
 
-def _compose(calls, task, media_source, sections, resource_summaries, resources,
+def _compose(_calls, task, media_source, sections, resource_summaries, resources,
              research_summaries, documents_are_primary=False):
     sources = []
     if media_source:
@@ -270,27 +294,108 @@ def _compose(calls, task, media_source, sections, resource_summaries, resources,
         ),
         "sources": sources,
     }
-    messages = [
-        {"role": "system", "content":
-         "Produce the final detailed English Markdown study notes. Begin with a title and concise "
-         "overview. Organize the main lecture material by topic. Put tutorial or seminar problem-solving "
-         "in a separate Seminar section. Preserve useful LaTeX formulas, definitions, derivations, "
-         "examples, and corrections. Keep [Lecture HH:MM:SS] and [Video HH:MM:SS] citations close to "
-         "claims and preserve useful frame image links. When primary document summaries exist, use "
-         "them as the main notes and cite their source locators. When supplementary sources exist, "
-         "add an Additional Information section containing "
-         "only material that adds to the lecture. Remove duplicated lecture information from that "
-         "section and cite each point with [S#, locator]. Finish with a Sources section listing every "
-         "source and its original path or URL. Never present supplementary information as something the "
-         "lecturer said. Mark unresolved ambiguity explicitly."},
-        {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
-    ]
-    result = calls.complete(messages, FINAL_SCHEMA, num_ctx=131072,
-                            num_predict=9000, max_chars=180000)
-    return result["markdown"].strip(), payload
+
+    def normalize_section(title, markdown, drop_seminar_block=False):
+        markdown = _restore_json_latex(markdown)
+        markdown = re.sub(r"\[(\d{2}:\d{2}:\d{2})(?=[–\]])", r"[Lecture \1", markdown)
+        normalized = []
+        skip_level = None
+        first_heading = True
+        for line in markdown.strip().splitlines():
+            match = re.match(r"^(#{1,6})\s+(.*)$", line)
+            if skip_level is not None:
+                if not match or len(match.group(1)) > skip_level:
+                    continue
+                skip_level = None
+            if match:
+                level = len(match.group(1))
+                label = match.group(2).strip()
+                folded = label.casefold()
+                if first_heading and level == 1:
+                    first_heading = False
+                    continue
+                first_heading = False
+                if re.fullmatch(r"(?:source )?references?", folded):
+                    skip_level = level
+                    continue
+                if drop_seminar_block and folded.startswith("seminar notes"):
+                    skip_level = level
+                    continue
+                line = "#" * min(6, max(4, level + 2)) + " " + label
+            normalized.append(line)
+        body = "\n".join(normalized).strip()
+        return f"### {title}\n\n{body}" if body else f"### {title}"
+
+    if documents_are_primary:
+        blocks = []
+        for summary in payload["primary_document_summaries"]:
+            body = "\n\n".join(_restore_json_latex(part["markdown"]).strip()
+                                 for part in summary["parts"])
+            blocks.append(f"### {summary['title']} [{summary['id']}]\n\n{body}")
+        lecture = "\n\n".join(blocks)
+        seminar = ""
+    else:
+        seminar_index = next(
+            (index for index, section in enumerate(sections)
+             if re.search(r"\b(seminar|tutorial|workshop)\b",
+                          section["title"], re.IGNORECASE)),
+            len(sections),
+        )
+        lecture_sections = [dict(section) for section in sections[:seminar_index]]
+        seminar_sections = [dict(section) for section in sections[seminar_index:]]
+        if lecture_sections and seminar_sections:
+            boundary = lecture_sections[-1]
+            transition = re.search(r"(?m)^#{1,6}\s+.*\bseminar\b.*$", boundary["markdown"],
+                                   re.IGNORECASE)
+            if transition:
+                lecture_sections[-1]["markdown"] = boundary["markdown"][:transition.start()]
+                seminar_sections.insert(0, {
+                    **boundary,
+                    "title": "Transition to Seminar",
+                    "markdown": boundary["markdown"][transition.start():],
+                })
+        lecture = "\n\n".join(
+            normalize_section(section["title"], section["markdown"], drop_seminar_block=True)
+            for section in lecture_sections if section["markdown"].strip()
+        )
+        seminar = "\n\n".join(
+            normalize_section(section["title"], section["markdown"])
+            for section in seminar_sections if section["markdown"].strip()
+        )
+
+    lines = ["# Lecture Notes", ""]
+    if lecture:
+        lines += (["## Primary Reading", ""] if documents_are_primary else ["## Lecture", ""])
+        lines += [lecture, ""]
+    if seminar:
+        lines += ["## Seminar", "", seminar, ""]
+    supplementary = payload["supplementary_summaries"]
+    if supplementary:
+        lines += ["## Additional Information", ""]
+        for summary in supplementary:
+            lines += [f"### {summary['title']} [{summary['id']}]", ""]
+            lines.extend(_restore_json_latex(part["markdown"]).strip() + "\n"
+                         for part in summary["parts"])
+    lines += ["## Sources", ""]
+    for source in sources:
+        lines.append(f"- [{source['id']}] {source['title']} — {source['source']}")
+    return "\n".join(lines).strip(), payload
 
 
 def _review(calls, markdown, payload, has_resources):
+    if len(markdown) > 30000:
+        messages = [
+            {"role": "system", "content":
+             "Audit these study notes without rewriting them. Identify unsupported claims, misplaced "
+             "citations, duplicated Additional Information, structural problems, and important omissions. "
+             "Return a concise issue list. An empty list means no material issue was found."},
+            {"role": "user", "content": json.dumps({"draft": markdown, "evidence": payload,
+                                                     "additional_sources_present": has_resources},
+                                                    ensure_ascii=False)},
+        ]
+        result = calls.complete(messages, AUDIT_SCHEMA, num_ctx=65536,
+                                num_predict=1600, max_chars=200000)
+        return markdown, result["issues"]
     messages = [
         {"role": "system", "content":
          "Audit and revise these study notes. Preserve supported detail. Fix unsupported claims, "
@@ -340,13 +445,107 @@ def _fallback_notes(task, sections, resources, resource_summaries, research_summ
     return "\n".join(lines).strip() + "\n"
 
 
+def _resume_composition(output, model, task, progress=None):
+    output = Path(output)
+    artifacts = output.with_suffix(".artifacts")
+    evidence_path = artifacts / "evidence.json"
+    if not evidence_path.is_file():
+        raise ValueError(f"Cannot resume without saved evidence: {evidence_path}")
+    trace_path = output.with_suffix(".resume.trace.jsonl")
+    counter = 1
+    while trace_path.exists():
+        trace_path = output.with_suffix(f".resume-{counter}.trace.jsonl")
+        counter += 1
+    trace = Trace(trace_path, workflow="resume_composition")
+    calls = _ModelCalls(model, trace)
+    began = time.monotonic()
+    previous = output.read_text(encoding="utf-8") if output.is_file() else ""
+    evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
+    media_source = evidence.get("media", {}).get("source")
+    resources = evidence.get("resources", [])
+    sections = evidence.get("sections", [])
+    resource_summaries = evidence.get("resource_summaries", [])
+    research_summaries = evidence.get("research_summaries", [])
+    documents_are_primary = not bool(evidence.get("media", {}).get("path"))
+    status = "fallback"
+    failure = None
+    review_issues = []
+    try:
+        if progress:
+            progress("Loaded cached transcript and visual evidence.")
+        trace.emit("resume_start", evidence=str(evidence_path), output=str(output))
+        repaired = 0
+        transcript_segments = (evidence.get("transcript") or {}).get("segments", [])
+        visuals = evidence.get("visuals", [])
+        for index, section in enumerate(sections):
+            if not section.get("fallback") and not _section_is_incomplete(section):
+                continue
+            replacement = _summarize_interval(
+                calls, task, transcript_segments, visuals, section["start"], section["end"]
+            )
+            if not replacement.get("fallback"):
+                sections[index] = replacement
+                repaired += 1
+                if progress:
+                    progress(f"Repaired cached section {repaired}.")
+        if repaired:
+            evidence["sections"] = sections
+            evidence_path.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n",
+                                     encoding="utf-8")
+            trace.emit("sections_repaired", count=repaired)
+        markdown, payload = _compose(
+            calls, task, media_source, sections, resource_summaries, resources,
+            research_summaries, documents_are_primary=documents_are_primary
+        )
+        if progress:
+            progress("Assembled the notes. Running the final evidence audit.")
+        markdown, review_issues = _review(
+            calls, markdown, payload,
+            bool(research_summaries or (not documents_are_primary and resource_summaries)),
+        )
+        output.write_text(markdown.rstrip() + "\n", encoding="utf-8")
+        status = "finished"
+        if progress:
+            progress(f"Saved notes to {output}.")
+    except Exception as exc:  # noqa: BLE001 - retain the previously delivered notes
+        failure = str(exc)
+        trace.emit("resume_error", error=failure)
+        if not output.exists() and previous:
+            output.write_text(previous, encoding="utf-8")
+    markdown = output.read_text(encoding="utf-8") if output.is_file() else previous
+    has_additional = bool(research_summaries or (not documents_are_primary and resource_summaries))
+    stats = {
+        "status": status,
+        "notes_returned": bool(markdown.strip()),
+        "model_calls": calls.count,
+        "visual_model_calls": 0,
+        "latency_s": round(time.monotonic() - began, 3),
+        "resources": len(resources),
+        "visual_observations": len(evidence.get("visuals", [])),
+        "sections": len(sections),
+        "validation_issues": validate_workflow_notes(markdown, not documents_are_primary,
+                                                     has_additional),
+        "review_issues": review_issues,
+        "error": failure,
+        "resumed_from": str(evidence_path),
+    }
+    trace.emit("resume_end", **stats)
+    trace.close()
+    output.with_suffix(".stats.json").write_text(json.dumps(stats, indent=2) + "\n",
+                                                 encoding="utf-8")
+    return stats
+
+
 def run_workflow(inputs, output, model, task="Create detailed English study notes.",
                  asr_model="small", device="cpu", transcript_path=None,
                  research_policy="ask", ask_research=None, start=0, end=None,
-                 frame_interval=20):
+                 frame_interval=45, resume=False, frame_max_gap=180,
+                 visual_batch_size=8, progress=None):
     if research_policy not in {"ask", "yes", "no"}:
         raise ValueError("research_policy must be ask, yes, or no.")
     output = Path(output)
+    if resume:
+        return _resume_composition(output, model, task, progress)
     if output.exists():
         raise ValueError(f"Refusing to overwrite notes: {output}")
     artifacts = output.with_suffix(".artifacts")
@@ -370,6 +569,8 @@ def run_workflow(inputs, output, model, task="Create detailed English study note
     visual_model_calls = 0
     review_issues = []
     try:
+        if progress:
+            progress("Classifying lecture media and supporting resources.")
         trace.emit("workflow_start", inputs=[str(item) for item in inputs], output=str(output),
                    task=task, model=model.model, research_policy=research_policy)
         media, media_source, resources = _classify_inputs(inputs, artifacts, trace)
@@ -377,22 +578,33 @@ def run_workflow(inputs, output, model, task="Create detailed English study note
             transcript_data = load_transcript(transcript_path)
             trace.emit("transcript_reused", path=str(transcript_path),
                        segments=len(transcript_data["segments"]))
+            if progress:
+                progress(f"Loaded {len(transcript_data['segments'])} transcript segments.")
         elif media:
             try:
+                if progress:
+                    progress("Transcribing the lecture audio.")
                 transcript_file = artifacts / "transcript.json"
                 transcript_data = transcribe(media, transcript_file, asr_model, device, start, end)
                 trace.emit("transcript_ready", path=str(transcript_file),
                            segments=len(transcript_data["segments"]))
+                if progress:
+                    progress(f"Transcription complete with {len(transcript_data['segments'])} segments.")
             except Exception as exc:  # noqa: BLE001 - preserve visual-only recovery
                 trace.emit("transcription_failed", error=str(exc))
         duration = None
         if media and media.suffix.casefold() in VIDEO_SUFFIXES:
             try:
+                if progress:
+                    progress(f"Sampling video frames every {frame_interval} seconds.")
                 frames = extract_keyframes(media, artifacts / "frames", start, end,
-                                           interval=frame_interval)
+                                           interval=frame_interval, max_gap=frame_max_gap)
                 trace.emit("frames_ready", candidates=len(frames))
-                visuals = analyze_frames(model, frames, trace, artifacts / "visuals.json")
-                visual_model_calls = math.ceil(len(frames) / 6)
+                if progress:
+                    progress(f"Selected {len(frames)} changed or periodic frames for visual analysis.")
+                visuals = analyze_frames(model, frames, trace, artifacts / "visuals.json",
+                                         batch_size=visual_batch_size, progress=progress)
+                visual_model_calls = math.ceil(len(frames) / visual_batch_size)
                 for visual in visuals:
                     visual["asset"] = os.path.relpath(visual["path"], output.parent)
                 duration = max((frame["time"] for frame in frames), default=0) + frame_interval
@@ -403,14 +615,20 @@ def run_workflow(inputs, output, model, task="Create detailed English study note
         segments = transcript_data["segments"] if transcript_data else []
         if not segments and not visuals and not resources:
             raise RuntimeError("No usable evidence could be extracted from the supplied inputs.")
-        sections = _summarize_sections(calls, task, segments, visuals, duration) if media else []
+        sections = _summarize_sections(
+            calls, task, segments, visuals, duration, progress
+        ) if media else []
         lecture_outline = "\n".join(section["markdown"] for section in sections)
         documents_are_primary = not bool(media)
+        if progress and resources:
+            progress(f"Reading {len(resources)} supporting resource(s).")
         resource_summaries = _summarize_resources(
             calls, resources, lecture_outline, supplementary=not documents_are_primary
         )
         plan = {"needed": False, "reason": "Research disabled.", "queries": []}
         try:
+            if progress:
+                progress("Checking whether optional web research would add useful information.")
             plan = _plan_research(calls, task, sections, resource_summaries)
         except (ModelError, KeyError, TypeError, ValueError) as exc:
             trace.emit("research_plan_failed", error=str(exc))
@@ -431,6 +649,8 @@ def run_workflow(inputs, output, model, task="Create detailed English study note
         elif plan.get("needed"):
             trace.emit("research_skipped", reason="User declined or policy disabled research.")
         try:
+            if progress:
+                progress("Assembling the complete notes.")
             markdown, payload = _compose(
                 calls, task, media_source, sections, resource_summaries, resources,
                 research_summaries, documents_are_primary=documents_are_primary
@@ -441,7 +661,12 @@ def run_workflow(inputs, output, model, task="Create detailed English study note
             except (ModelError, KeyError, TypeError, ValueError) as exc:
                 trace.emit("review_failed", error=str(exc))
             output.write_text(markdown.rstrip() + "\n", encoding="utf-8")
-            status = "finished"
+            degraded = any(part.get("fallback")
+                           for summary in resource_summaries + research_summaries
+                           for part in summary["parts"])
+            status = "fallback" if degraded else "finished"
+            if progress:
+                progress(f"Saved notes to {output}.")
         except (ModelError, KeyError, TypeError, ValueError) as exc:
             failure = str(exc)
             output.write_text(_fallback_notes(

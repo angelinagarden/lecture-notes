@@ -1,11 +1,11 @@
 import json
 
 import pytest
+from test_agent import ScriptedModel, action
 
-from lecture_notes.evaluation import evaluate
+from lecture_notes.evaluation import evaluate, key_claim_score
 from lecture_notes.model import ModelError
 from lecture_notes.transcript import fingerprint
-from test_agent import ScriptedModel, action
 
 
 def make_sample(tmp_path):
@@ -87,3 +87,12 @@ def test_all_variants_share_evaluator_and_trace_identity(tmp_path, monkeypatch):
     for variant in variants:
         trace = tmp_path / "results" / variant / "t01.trace.jsonl"
         assert all(row["variant"] == variant for row in map(json.loads, trace.read_text().splitlines()))
+
+
+def test_key_claim_percentage_alias_does_not_match_timestamp_number():
+    labels = [{"id": "posterior", "description": "corrected posterior",
+               "required": [["approximately 1%"]], "forbidden": ["50%"]}]
+    notes = "At 00:50:00, the corrected posterior is approximately 1%."
+    result = key_claim_score(notes, labels)
+    assert result["key_claim_score"] == 1
+    assert result["key_claims"][0]["forbidden_matches"] == []

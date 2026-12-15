@@ -17,6 +17,19 @@ class ModelError(RuntimeError):
     pass
 
 
+def _restore_json_latex(value):
+    """Undo JSON control escapes produced when a model emits single-backslash LaTeX."""
+    if isinstance(value, str):
+        repaired = (value.replace("\b", r"\b").replace("\f", r"\f")
+                    .replace("\t", r"\t").replace("\r", r"\r"))
+        return repaired.replace(r"\tp(", "p(")
+    if isinstance(value, list):
+        return [_restore_json_latex(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _restore_json_latex(item) for key, item in value.items()}
+    return value
+
+
 class Ollama:
     def __init__(self, model="qwen3:4b", url=None, timeout=180, num_ctx=16384):
         self.model = model
@@ -64,7 +77,7 @@ class Ollama:
             trace.emit("model_response", step=step, latency_s=time.monotonic() - started, response=result)
             if result.get("done_reason") == "length":
                 raise ModelError("Model response reached output limit; shorten the response.")
-            return json.loads(result["message"]["content"])
+            return _restore_json_latex(json.loads(result["message"]["content"]))
         except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError) as exc:
             trace.emit("model_error", step=step, latency_s=time.monotonic() - started, error=str(exc))
             raise ModelError(str(exc)) from exc

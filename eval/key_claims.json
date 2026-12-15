@@ -34,7 +34,7 @@
         "required": [
           ["joint"],
           ["conditional"],
-          ["order", "ordering", "symmetry"]
+          ["order", "ordering", "reordering", "symmetry"]
         ],
         "forbidden": []
       },
@@ -96,7 +96,7 @@
         "description": "After a positive result, the corrected disease probability is about 1 percent.",
         "evidence": "ASR 02:01:17–02:02:22; the speaker says the checked answer is 1/100 and then about 1%",
         "required": [
-          ["about 1%", "approximately 1%", "about 1 percent", "approximately 1 percent"]
+          ["0.98%", "0.98 percent", "about 1%", "approximately 1%", "about 1 percent", "approximately 1 percent"]
         ],
         "forbidden": ["50%", "50 percent", "0.5 probability"]
       },

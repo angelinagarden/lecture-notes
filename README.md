@@ -41,6 +41,13 @@ uv run lecture-notes create \
   --device cuda --model qwen3-vl:8b-instruct --research ask
 ```
 
+The command prints progress after transcription, frame selection, every visual
+batch, every lecture section, assembly, and the final audit. The default
+`--quality balanced` profile samples every 45 seconds and retains a frame at
+least every three minutes. Use `--quality fast` for 90-second sampling or
+`--quality thorough` for the dense 20-second sampling used by the pilot. An
+explicit `--frame-interval` overrides the selected profile.
+
 Add resources as more positional inputs:
 
 ```bash
@@ -65,8 +72,21 @@ the command preserves the best completed sections or produces extractive notes.
 `status=fallback` makes degraded delivery visible while `notes_returned` records
 whether the user still received a notes file.
 
-The quality-oriented pilot on an A100 80 GB can use `qwen3-vl:32b-instruct` and a 65,536
-token context window. The 8B model is the portable default.
+Final composition is hierarchical so a long lecture cannot exhaust one model
+response. If final composition is interrupted or fails, reuse the saved evidence
+without repeating ASR or visual analysis:
+
+```bash
+uv run lecture-notes create lecture.mp4 \
+  --output runs/lecture/notes.md --resume \
+  --research no --non-interactive --model qwen3-vl:8b-instruct
+```
+
+The quality-oriented pilot on an A100 80 GB used `qwen3-vl:32b-instruct`, a
+65,536 token context window, and `--quality thorough`. Its clean first pass over
+the 3-hour-20-minute recording took about 49 minutes. That measurement includes
+159 visual observations and eleven section drafts. It does not include later
+development reruns. The 8B model with balanced sampling is the portable default.
 
 ## Full-lecture pilot evaluation
 

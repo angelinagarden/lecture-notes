@@ -1,19 +1,18 @@
 """Frozen-sample task evaluation; lexical recall is a proxy, not semantic truth."""
 
 import json
-import re
-import statistics
 import platform
+import re
+import shutil
+import statistics
 import subprocess
 import urllib.request
-import shutil
 from pathlib import Path
 
 from .agent import VARIANTS, run, validate_notes
 from .model import ModelError
 from .trace import Trace
 from .transcript import fingerprint, load_transcript, render
-
 
 JUDGE_SCHEMA = {
     "type": "object",
@@ -43,6 +42,20 @@ def coverage(markdown, concepts):
             "concepts": hits}
 
 
+def _alias_present(markdown, normalized, alias):
+    folded = markdown.casefold()
+    candidate = alias.casefold().strip()
+    if "%" in candidate:
+        base = re.escape(candidate.replace("%", "").strip()).replace(r"\ ", r"\s+")
+        return bool(re.search(rf"(?<!\w){base}\s*(?:%|percent)(?!\w)", folded))
+    if re.fullmatch(r"\d+\s*/\s*\d+", candidate):
+        left, right = re.split(r"\s*/\s*", candidate)
+        return bool(re.search(rf"(?<!\d){left}\s*/\s*{right}(?!\d)", folded))
+    if re.fullmatch(r"\d+\.\d+", candidate):
+        return bool(re.search(rf"(?<![\d.]){re.escape(candidate)}(?![\d.])", folded))
+    return " " + normalize(alias) + " " in normalized
+
+
 def key_claim_score(markdown, labels):
     """Score a small, human-reviewable set of task-specific claims.
 
@@ -57,10 +70,10 @@ def key_claim_score(markdown, labels):
     for check in labels:
         required = []
         for aliases in check.get("required", []):
-            matched = any(" " + normalize(alias) + " " in normalized for alias in aliases)
+            matched = any(_alias_present(markdown, normalized, alias) for alias in aliases)
             required.append({"aliases": aliases, "matched": matched})
         forbidden = [phrase for phrase in check.get("forbidden", [])
-                     if " " + normalize(phrase) + " " in normalized]
+                     if _alias_present(markdown, normalized, phrase)]
         passed = all(group["matched"] for group in required) and not forbidden
         checks.append({"id": check["id"], "description": check["description"],
                        "passed": passed, "required": required,

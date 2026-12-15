@@ -28,7 +28,12 @@ def main():
     create.add_argument("--context-window", type=int, default=65536)
     create.add_argument("--start", type=float, default=0)
     create.add_argument("--end", type=float)
-    create.add_argument("--frame-interval", type=int, default=20)
+    create.add_argument("--quality", choices=["fast", "balanced", "thorough"],
+                        default="balanced", help="Video sampling and visual-analysis depth")
+    create.add_argument("--frame-interval", type=int,
+                        help="Override the quality profile's frame sampling interval")
+    create.add_argument("--resume", action="store_true",
+                        help="Reuse saved evidence and retry final composition")
     prep = sub.add_parser("transcribe", help="Local ASR to reusable timestamped JSON")
     prep.add_argument("media", type=Path)
     prep.add_argument("--output", type=Path, required=True)
@@ -75,7 +80,14 @@ def main():
     args = parser.parse_args()
     try:
         if args.command == "create":
-            if args.timeout <= 0 or args.frame_interval < 5 or args.context_window < 16384:
+            profiles = {
+                "fast": {"interval": 90, "max_gap": 300, "batch": 10},
+                "balanced": {"interval": 45, "max_gap": 180, "batch": 8},
+                "thorough": {"interval": 20, "max_gap": 120, "batch": 6},
+            }
+            profile = profiles[args.quality]
+            frame_interval = args.frame_interval or profile["interval"]
+            if args.timeout <= 0 or frame_interval < 5 or args.context_window < 16384:
                 parser.error("--timeout must be positive, --frame-interval at least 5, and --context-window at least 16384")
             inputs = list(args.inputs)
             has_media = any(is_youtube_url(value) or Path(value).suffix.casefold() in MEDIA_SUFFIXES
@@ -94,11 +106,15 @@ def main():
                     print("Proposed searches: " + "; ".join(plan["queries"]))
                 return input("Allow this research? [y/N] ").strip().casefold() in {"y", "yes"}
 
+            def report_progress(message):
+                print(f"[lecture-notes] {message}", file=sys.stderr, flush=True)
+
             stats = run_workflow(inputs, args.output,
                                  Ollama(args.model, timeout=args.timeout, num_ctx=args.context_window),
                                  args.task, args.asr_model, args.device, args.transcript,
                                  args.research, None if args.non_interactive else ask_research,
-                                 args.start, args.end, args.frame_interval)
+                                 args.start, args.end, frame_interval, args.resume,
+                                 profile["max_gap"], profile["batch"], report_progress)
             print(json.dumps(stats, indent=2))
             if stats["status"] != "finished":
                 sys.exit(2)
