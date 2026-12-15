@@ -101,6 +101,14 @@ def test_workflow_note_validation_requires_source_separation():
     assert validate_workflow_notes(notes, True, True)
 
 
+def test_workflow_note_validation_rejects_latex_inside_mermaid():
+    notes = ("# Notes\n\n" + "Detailed content. " * 20
+             + "\n\n```mermaid\nflowchart TD\nA[Input \\mathbf{x}] --> B[Target]\n```\n")
+    assert "Mermaid labels contain LaTeX syntax that may not render." in (
+        validate_workflow_notes(notes, True, False)
+    )
+
+
 def test_clean_study_markdown_removes_navigation_and_repairs_latex():
     draft = ("### Lecture 1: Rule (00:00:00–00:20:00)\n\n"
              "[Lecture 00:01:00] $p(x)=\\text{∫} p(x,y)dy$\n\n"

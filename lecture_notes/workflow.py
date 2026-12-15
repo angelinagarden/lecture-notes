@@ -110,6 +110,10 @@ def validate_workflow_notes(markdown, has_lecture, has_resources):
         issues.append("Additional resources require an Additional Information section.")
     if has_resources and not __import__("re").search(r"\[S\d+[^\]]*\]", markdown):
         issues.append("Additional information needs source identifiers.")
+    mermaid_blocks = re.findall(r"```mermaid\s*\n(.*?)```", markdown,
+                                re.IGNORECASE | re.DOTALL)
+    if any("\\" in block or "$" in block for block in mermaid_blocks):
+        issues.append("Mermaid labels contain LaTeX syntax that may not render.")
     compact = re.sub(r"\s+", " ", markdown)
     c_is_precision = bool(re.search(
         r"(?:precision matrix(?:\*{0,2})?\s*\$?\s*\\mathbf\{C\}|"
@@ -404,7 +408,9 @@ def _synthesize_part(calls, task, label, sections):
          "start major topics at heading level ### and use deeper levels sparingly. Never repeat the words "
          "'Lecture 1' in headings. Do not include timestamps, time ranges, transcript references, visual "
          "evidence summaries, questions for reflection, or screenshots. Recreate an essential simple "
-         "causal graph with Mermaid or a compact text diagram. Explain other board content directly. "
+         "causal graph with Mermaid or a compact text diagram. Mermaid node labels must use quoted "
+         "plain text. Never put LaTeX backslashes, braces, dollar delimiters, or vertical bars inside "
+         "a Mermaid block. Explain other board content directly. "
          "Write standard valid LaTeX using commands such as \\int, \\sum, \\prod, \\dots, \\mid, "
          "\\ge, and \\sim. Keep mathematical operators outside \\text{}. Use display math for long "
          "derivations. Keep this part below 3,500 words. Do not add facts absent from the evidence. "
@@ -537,7 +543,8 @@ def _review(calls, markdown, payload, has_resources, rewrite=True):
             {"role": "system", "content":
              "Audit these study notes without rewriting them. Identify unsupported claims, misplaced "
              "source citations, duplicated Additional Information, structural problems, malformed LaTeX, "
-             "repeated lecture headings, transcript-like chronology, and important omissions. Timestamps "
+             "invalid Mermaid syntax, repeated lecture headings, transcript-like chronology, and "
+             "important omissions. Timestamps "
              "and screenshots should not appear. "
              "Return a concise issue list. An empty list means no material issue was found."},
             {"role": "user", "content": json.dumps({"draft": markdown, "evidence": payload,
@@ -558,7 +565,8 @@ def _review(calls, markdown, payload, has_resources, rewrite=True):
              "covariance versus precision. Preserve the source notation. A Gaussian integral contains "
              "det(P)^(-1/2) when P is precision, or det(C)^(1/2) when C=P^(-1) is covariance. Keep the "
              "Hessian sign convention consistent. "
-             "Remove timestamps, screenshots, transcript-like chronology, and repeated headings. "
+             "Remove timestamps, screenshots, transcript-like chronology, and repeated headings. Ensure "
+             "Mermaid node labels are quoted plain text without LaTeX syntax. "
              "Return a concise issue list describing material corrections."},
             {"role": "user", "content": json.dumps(
                 {"draft": markdown, "evidence": payload,
@@ -577,7 +585,8 @@ def _review(calls, markdown, payload, has_resources, rewrite=True):
         {"role": "system", "content":
          "Audit and revise these study notes. Preserve supported detail. Fix unsupported claims, "
          "misplaced source citations, malformed LaTeX, repeated headings, chronological transcript-like "
-         "wording, and unclear prose. Remove timestamps and screenshots. Ensure the Seminar section is "
+         "wording, invalid Mermaid syntax, and unclear prose. Remove timestamps and screenshots. Ensure "
+         "Mermaid node labels are quoted plain text without LaTeX syntax. Ensure the Seminar section is "
          "separate when present. Ensure Additional Information contains only genuinely additive material "
          "and has source citations. Return the complete revised Markdown and a short issue list."},
         {"role": "user", "content": json.dumps({"draft": markdown, "evidence": payload,
