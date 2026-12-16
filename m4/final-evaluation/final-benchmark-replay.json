@@ -1,0 +1,2192 @@
+{
+  "dataset": {
+    "path": "lecture-notes/eval/tasks.json",
+    "sha256": "9d1f0f951c19f7802a6fb756ac019fa5928e3233595b9c98f070ecda161620bc"
+  },
+  "labels": {
+    "path": "lecture-notes/eval/key_claims.json",
+    "sha256": "45a4811830b05e1711d512e1b13c2ce0ec81424717cce492b099f569fd32b8eb"
+  },
+  "m3_summary": {
+    "path": "lecture-notes/eval/m3_results/summary.json",
+    "sha256": "95b81681b905b437be6331ef6fbe4bf5e2feefc03d7ac21f133125b105ec4a7c"
+  },
+  "final_cached_drafts": {
+    "path": "runs/pilot-l1/notes.artifacts/evidence.json",
+    "sha256": "f6a3ffd42816dcd5642ef5d4233a09fab014aba78c3bf39696222b86906157b8"
+  },
+  "final_full_notes": {
+    "path": "runs/pilot-l1/notes.md",
+    "sha256": "89e64f736c2adf2d57e930aca207afb8e0a953658bb4e1ffb8bc39aaeb6284e1"
+  },
+  "matched_m3_benchmark": {
+    "m2_loop": {
+      "finished": 20,
+      "structure_pass": 20,
+      "task_success_proxy": 20,
+      "m3_success_proxy": 18,
+      "mean_concept_coverage": 0.9625,
+      "mean_key_claim_score": 0.6666666666666666,
+      "mean_steps": 4.15,
+      "mean_model_calls": 4.15,
+      "mean_tool_calls": 4.15,
+      "mean_prompt_tokens": 5956.1,
+      "mean_output_tokens": 1136.05,
+      "mean_tokens": 7092.15,
+      "mean_latency_s": 10.6479,
+      "mean_api_cost_usd": 0,
+      "mean_faithfulness_proxy": 0.9419642857142857,
+      "judged_tasks": 20,
+      "judge_model_calls": 20,
+      "mean_judge_latency_s": 6.75735,
+      "mean_clarity_1_to_5": 3.8
+    },
+    "lean_loop": {
+      "finished": 16,
+      "structure_pass": 16,
+      "task_success_proxy": 16,
+      "m3_success_proxy": 15,
+      "mean_concept_coverage": 0.775,
+      "mean_key_claim_score": 0.9166666666666666,
+      "mean_steps": 3.15,
+      "mean_model_calls": 3.15,
+      "mean_tool_calls": 3,
+      "mean_prompt_tokens": 4081.15,
+      "mean_output_tokens": 1373.85,
+      "mean_tokens": 5455,
+      "mean_latency_s": 9.2771,
+      "mean_api_cost_usd": 0,
+      "mean_faithfulness_proxy": 0.9170386904761905,
+      "judged_tasks": 16,
+      "judge_model_calls": 16,
+      "mean_judge_latency_s": 5.5306,
+      "mean_clarity_1_to_5": 3.75
+    },
+    "claim_check": {
+      "finished": 5,
+      "structure_pass": 20,
+      "task_success_proxy": 5,
+      "m3_success_proxy": 4,
+      "mean_concept_coverage": 0.9625,
+      "mean_key_claim_score": 0.6666666666666666,
+      "mean_steps": 9.65,
+      "mean_model_calls": 9.65,
+      "mean_tool_calls": 9.65,
+      "mean_prompt_tokens": 35921.65,
+      "mean_output_tokens": 3020.15,
+      "mean_tokens": 38941.8,
+      "mean_latency_s": 21.4293,
+      "mean_api_cost_usd": 0,
+      "mean_faithfulness_proxy": 0.9345238095238095,
+      "judged_tasks": 20,
+      "judge_model_calls": 20,
+      "mean_judge_latency_s": 7.93845,
+      "mean_clarity_1_to_5": 3.85
+    },
+    "one_call_baseline": {
+      "finished": 20,
+      "structure_pass": 17,
+      "task_success_proxy": 17,
+      "m3_success_proxy": 16,
+      "mean_concept_coverage": 0.9875,
+      "mean_key_claim_score": 0.7916666666666666,
+      "mean_steps": 1,
+      "mean_model_calls": 1,
+      "mean_tool_calls": 0,
+      "mean_prompt_tokens": 902.1,
+      "mean_output_tokens": 778.5,
+      "mean_tokens": 1680.6,
+      "mean_latency_s": 5.48375,
+      "mean_api_cost_usd": 0,
+      "mean_faithfulness_proxy": 0.8785714285714286,
+      "judged_tasks": 20,
+      "judge_model_calls": 20,
+      "mean_judge_latency_s": 6.8214,
+      "mean_clarity_1_to_5": 3.65
+    }
+  },
+  "final_replay": {
+    "protocol": "For each frozen task, concatenate the existing Lecture 1 final-pilot drafts whose stored time windows overlap the task. Score them with the original coverage and key-claim functions and the frozen labels. The drafts were generated for 20-minute windows; no notes were generated specifically for the benchmark intervals.",
+    "cached_section_score": {
+      "mean_term_coverage": 0.9625,
+      "matched_concept_slots": 77,
+      "expected_concept_slots": 80,
+      "mean_key_claim_score": 1.0,
+      "matched_key_claims": 10,
+      "labeled_key_claims": 10,
+      "labeled_tasks": 4
+    },
+    "legacy_structure_pass_on_cached_drafts": 0,
+    "full_lecture_diagnostic": {
+      "mean_term_coverage": 0.9375,
+      "matched_concept_slots": 75,
+      "expected_concept_slots": 80,
+      "mean_key_claim_score": 1.0,
+      "matched_key_claims": 10,
+      "labeled_key_claims": 10,
+      "labeled_tasks": 4
+    },
+    "full_lecture_diagnostic_note": "Each task was checked against the same combined Lecture 1 notes. This measures lexical matches somewhere in the document and does not establish per-task accuracy.",
+    "missing_for_a_matched_evaluation": [
+      "One independently generated Final answer for each of the 20 exact benchmark intervals, using the original task prompts and frozen transcript plus visual evidence from that interval.",
+      "The full Lecture 1 video or verified interval-aligned visual evidence sufficiently dense for those short sections. Available cached drafts were written for wider windows, and the original source video is absent from the workspace.",
+      "A runnable instance of the pilot vision model Qwen3-VL 32B Instruct and the original Qwen3 4B judge setup. Neither model is cached in the local Ollama installation.",
+      "Comparable per-task finish, structure, generation cost, source-support and clarity results from those actual outputs."
+    ],
+    "existing_pilot_costs": {
+      "pilot-l1": {
+        "initial_workflow": {
+          "trace": "runs/pilot-l1/notes.workflow.trace.jsonl",
+          "status": "fallback",
+          "workflow_seconds": 2916.293,
+          "recorded_span_seconds": 2916.293,
+          "model_calls_requested": 40,
+          "model_responses_logged": 40,
+          "visual_calls": 27,
+          "input_tokens": 373975,
+          "output_tokens": 77397,
+          "total_tokens": 451372,
+          "responses_with_token_counts": 40
+        },
+        "final_composition_retry": {
+          "trace": "runs/pilot-l1/notes.resume-6.trace.jsonl",
+          "status": "finished",
+          "workflow_seconds": 427.223,
+          "recorded_span_seconds": 427.219,
+          "model_calls_requested": 3,
+          "model_responses_logged": 3,
+          "visual_calls": 0,
+          "input_tokens": 60692,
+          "output_tokens": 11579,
+          "total_tokens": 72271,
+          "responses_with_token_counts": 3
+        }
+      },
+      "pilot-l5-board": {
+        "initial_workflow": {
+          "trace": "runs/pilot-l5-board/notes.workflow.trace.jsonl",
+          "status": "finished",
+          "workflow_seconds": 793.855,
+          "recorded_span_seconds": 793.855,
+          "model_calls_requested": 13,
+          "model_responses_logged": 13,
+          "visual_calls": 9,
+          "input_tokens": 94612,
+          "output_tokens": 20004,
+          "total_tokens": 114616,
+          "responses_with_token_counts": 13
+        },
+        "final_composition_retry": {
+          "trace": "runs/pilot-l5-board/notes.resume-2.trace.jsonl",
+          "status": "finished",
+          "workflow_seconds": 229.576,
+          "recorded_span_seconds": 229.575,
+          "model_calls_requested": 3,
+          "model_responses_logged": 3,
+          "visual_calls": 0,
+          "input_tokens": 26383,
+          "output_tokens": 7052,
+          "total_tokens": 33435,
+          "responses_with_token_counts": 3
+        }
+      }
+    },
+    "tasks": [
+      {
+        "task": "t01",
+        "task_interval_s": [
+          184.35,
+          331.6
+        ],
+        "cached_draft_windows_s": [
+          [
+            0,
+            1200
+          ]
+        ],
+        "cached_section_drafts": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "conditional distribution",
+                "matched": true
+              },
+              {
+                "concept": "joint over marginal",
+                "matched": true
+              },
+              {
+                "concept": "marginal distribution",
+                "matched": true
+              },
+              {
+                "concept": "independence removes information",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": 1.0,
+            "key_claims": [
+              {
+                "id": "conditional_ratio",
+                "description": "Conditional probability is the joint distribution divided by the marginal of the condition.",
+                "passed": true,
+                "required": [
+                  {
+                    "aliases": [
+                      "conditional"
+                    ],
+                    "matched": true
+                  },
+                  {
+                    "aliases": [
+                      "joint"
+                    ],
+                    "matched": true
+                  },
+                  {
+                    "aliases": [
+                      "marginal"
+                    ],
+                    "matched": true
+                  }
+                ],
+                "forbidden_matches": []
+              },
+              {
+                "id": "independence_no_information",
+                "description": "Under independence, conditioning on Y adds no information about X.",
+                "passed": true,
+                "required": [
+                  {
+                    "aliases": [
+                      "independent",
+                      "independence"
+                    ],
+                    "matched": true
+                  },
+                  {
+                    "aliases": [
+                      "no information",
+                      "does not change",
+                      "unchanged"
+                    ],
+                    "matched": true
+                  }
+                ],
+                "forbidden_matches": []
+              }
+            ]
+          }
+        },
+        "legacy_format_check_on_cached_drafts": {
+          "issues": [
+            "Missing [HH:MM:SS] source citations."
+          ],
+          "citation_count": 0,
+          "warning": "Structural checks only; citations do NOT prove factual grounding."
+        },
+        "full_lecture_notes": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "conditional distribution",
+                "matched": true
+              },
+              {
+                "concept": "joint over marginal",
+                "matched": true
+              },
+              {
+                "concept": "marginal distribution",
+                "matched": true
+              },
+              {
+                "concept": "independence removes information",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": 1.0,
+            "key_claims": [
+              {
+                "id": "conditional_ratio",
+                "description": "Conditional probability is the joint distribution divided by the marginal of the condition.",
+                "passed": true,
+                "required": [
+                  {
+                    "aliases": [
+                      "conditional"
+                    ],
+                    "matched": true
+                  },
+                  {
+                    "aliases": [
+                      "joint"
+                    ],
+                    "matched": true
+                  },
+                  {
+                    "aliases": [
+                      "marginal"
+                    ],
+                    "matched": true
+                  }
+                ],
+                "forbidden_matches": []
+              },
+              {
+                "id": "independence_no_information",
+                "description": "Under independence, conditioning on Y adds no information about X.",
+                "passed": true,
+                "required": [
+                  {
+                    "aliases": [
+                      "independent",
+                      "independence"
+                    ],
+                    "matched": true
+                  },
+                  {
+                    "aliases": [
+                      "no information",
+                      "does not change",
+                      "unchanged"
+                    ],
+                    "matched": true
+                  }
+                ],
+                "forbidden_matches": []
+              }
+            ]
+          }
+        }
+      },
+      {
+        "task": "t02",
+        "task_interval_s": [
+          331.6,
+          401.63
+        ],
+        "cached_draft_windows_s": [
+          [
+            0,
+            1200
+          ]
+        ],
+        "cached_section_drafts": {
+          "term_coverage": {
+            "concept_coverage": 0.5,
+            "concepts": [
+              {
+                "concept": "unconditional variance",
+                "matched": false
+              },
+              {
+                "concept": "conditional variance",
+                "matched": true
+              },
+              {
+                "concept": "averaging over Y",
+                "matched": false
+              },
+              {
+                "concept": "information reduces uncertainty",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        },
+        "legacy_format_check_on_cached_drafts": {
+          "issues": [
+            "Missing [HH:MM:SS] source citations."
+          ],
+          "citation_count": 0,
+          "warning": "Structural checks only; citations do NOT prove factual grounding."
+        },
+        "full_lecture_notes": {
+          "term_coverage": {
+            "concept_coverage": 0.5,
+            "concepts": [
+              {
+                "concept": "unconditional variance",
+                "matched": false
+              },
+              {
+                "concept": "conditional variance",
+                "matched": false
+              },
+              {
+                "concept": "averaging over Y",
+                "matched": true
+              },
+              {
+                "concept": "information reduces uncertainty",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        }
+      },
+      {
+        "task": "t03",
+        "task_interval_s": [
+          367.34,
+          515.28
+        ],
+        "cached_draft_windows_s": [
+          [
+            0,
+            1200
+          ]
+        ],
+        "cached_section_drafts": {
+          "term_coverage": {
+            "concept_coverage": 0.75,
+            "concepts": [
+              {
+                "concept": "joint distribution",
+                "matched": true
+              },
+              {
+                "concept": "product decomposition",
+                "matched": true
+              },
+              {
+                "concept": "conditional factors",
+                "matched": true
+              },
+              {
+                "concept": "different orderings",
+                "matched": false
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": 1.0,
+            "key_claims": [
+              {
+                "id": "two_variable_product_rule",
+                "description": "The joint can be decomposed in either variable order using a conditional and a marginal.",
+                "passed": true,
+                "required": [
+                  {
+                    "aliases": [
+                      "joint"
+                    ],
+                    "matched": true
+                  },
+                  {
+                    "aliases": [
+                      "conditional"
+                    ],
+                    "matched": true
+                  },
+                  {
+                    "aliases": [
+                      "order",
+                      "ordering",
+                      "reordering",
+                      "symmetry"
+                    ],
+                    "matched": true
+                  }
+                ],
+                "forbidden_matches": []
+              },
+              {
+                "id": "chain_rule_generalization",
+                "description": "The product or chain rule generalizes to arbitrarily many variables.",
+                "passed": true,
+                "required": [
+                  {
+                    "aliases": [
+                      "product rule",
+                      "chain rule"
+                    ],
+                    "matched": true
+                  },
+                  {
+                    "aliases": [
+                      "arbitrary number",
+                      "multiple variables",
+                      "n variables"
+                    ],
+                    "matched": true
+                  }
+                ],
+                "forbidden_matches": []
+              }
+            ]
+          }
+        },
+        "legacy_format_check_on_cached_drafts": {
+          "issues": [
+            "Missing [HH:MM:SS] source citations."
+          ],
+          "citation_count": 0,
+          "warning": "Structural checks only; citations do NOT prove factual grounding."
+        },
+        "full_lecture_notes": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "joint distribution",
+                "matched": true
+              },
+              {
+                "concept": "product decomposition",
+                "matched": true
+              },
+              {
+                "concept": "conditional factors",
+                "matched": true
+              },
+              {
+                "concept": "different orderings",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": 1.0,
+            "key_claims": [
+              {
+                "id": "two_variable_product_rule",
+                "description": "The joint can be decomposed in either variable order using a conditional and a marginal.",
+                "passed": true,
+                "required": [
+                  {
+                    "aliases": [
+                      "joint"
+                    ],
+                    "matched": true
+                  },
+                  {
+                    "aliases": [
+                      "conditional"
+                    ],
+                    "matched": true
+                  },
+                  {
+                    "aliases": [
+                      "order",
+                      "ordering",
+                      "reordering",
+                      "symmetry"
+                    ],
+                    "matched": true
+                  }
+                ],
+                "forbidden_matches": []
+              },
+              {
+                "id": "chain_rule_generalization",
+                "description": "The product or chain rule generalizes to arbitrarily many variables.",
+                "passed": true,
+                "required": [
+                  {
+                    "aliases": [
+                      "product rule",
+                      "chain rule"
+                    ],
+                    "matched": true
+                  },
+                  {
+                    "aliases": [
+                      "arbitrary number",
+                      "multiple variables",
+                      "n variables"
+                    ],
+                    "matched": true
+                  }
+                ],
+                "forbidden_matches": []
+              }
+            ]
+          }
+        }
+      },
+      {
+        "task": "t04",
+        "task_interval_s": [
+          548.69,
+          764.98
+        ],
+        "cached_draft_windows_s": [
+          [
+            0,
+            1200
+          ]
+        ],
+        "cached_section_drafts": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "marginalization",
+                "matched": true
+              },
+              {
+                "concept": "integrating variables out",
+                "matched": true
+              },
+              {
+                "concept": "expectation",
+                "matched": true
+              },
+              {
+                "concept": "joint distribution",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        },
+        "legacy_format_check_on_cached_drafts": {
+          "issues": [
+            "Missing [HH:MM:SS] source citations."
+          ],
+          "citation_count": 0,
+          "warning": "Structural checks only; citations do NOT prove factual grounding."
+        },
+        "full_lecture_notes": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "marginalization",
+                "matched": true
+              },
+              {
+                "concept": "integrating variables out",
+                "matched": true
+              },
+              {
+                "concept": "expectation",
+                "matched": true
+              },
+              {
+                "concept": "joint distribution",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        }
+      },
+      {
+        "task": "t05",
+        "task_interval_s": [
+          764.98,
+          928.56
+        ],
+        "cached_draft_windows_s": [
+          [
+            0,
+            1200
+          ]
+        ],
+        "cached_section_drafts": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "joint model",
+                "matched": true
+              },
+              {
+                "concept": "conditional prediction",
+                "matched": true
+              },
+              {
+                "concept": "observed Y",
+                "matched": true
+              },
+              {
+                "concept": "eliminating irrelevant Z",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        },
+        "legacy_format_check_on_cached_drafts": {
+          "issues": [
+            "Missing [HH:MM:SS] source citations."
+          ],
+          "citation_count": 0,
+          "warning": "Structural checks only; citations do NOT prove factual grounding."
+        },
+        "full_lecture_notes": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "joint model",
+                "matched": true
+              },
+              {
+                "concept": "conditional prediction",
+                "matched": true
+              },
+              {
+                "concept": "observed Y",
+                "matched": true
+              },
+              {
+                "concept": "eliminating irrelevant Z",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        }
+      },
+      {
+        "task": "t06",
+        "task_interval_s": [
+          928.56,
+          1064.02
+        ],
+        "cached_draft_windows_s": [
+          [
+            0,
+            1200
+          ]
+        ],
+        "cached_section_drafts": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "prior",
+                "matched": true
+              },
+              {
+                "concept": "likelihood",
+                "matched": true
+              },
+              {
+                "concept": "posterior",
+                "matched": true
+              },
+              {
+                "concept": "normalizing evidence",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        },
+        "legacy_format_check_on_cached_drafts": {
+          "issues": [
+            "Missing [HH:MM:SS] source citations."
+          ],
+          "citation_count": 0,
+          "warning": "Structural checks only; citations do NOT prove factual grounding."
+        },
+        "full_lecture_notes": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "prior",
+                "matched": true
+              },
+              {
+                "concept": "likelihood",
+                "matched": true
+              },
+              {
+                "concept": "posterior",
+                "matched": true
+              },
+              {
+                "concept": "normalizing evidence",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        }
+      },
+      {
+        "task": "t07",
+        "task_interval_s": [
+          1188.22,
+          1323.66
+        ],
+        "cached_draft_windows_s": [
+          [
+            0,
+            1200
+          ],
+          [
+            1200,
+            2400
+          ]
+        ],
+        "cached_section_drafts": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "independent observations",
+                "matched": true
+              },
+              {
+                "concept": "likelihood as parameter function",
+                "matched": true
+              },
+              {
+                "concept": "product of densities",
+                "matched": true
+              },
+              {
+                "concept": "log converts product to sum",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        },
+        "legacy_format_check_on_cached_drafts": {
+          "issues": [
+            "Missing [HH:MM:SS] source citations."
+          ],
+          "citation_count": 0,
+          "warning": "Structural checks only; citations do NOT prove factual grounding."
+        },
+        "full_lecture_notes": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "independent observations",
+                "matched": true
+              },
+              {
+                "concept": "likelihood as parameter function",
+                "matched": true
+              },
+              {
+                "concept": "product of densities",
+                "matched": true
+              },
+              {
+                "concept": "log converts product to sum",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        }
+      },
+      {
+        "task": "t08",
+        "task_interval_s": [
+          1323.66,
+          1679.17
+        ],
+        "cached_draft_windows_s": [
+          [
+            1200,
+            2400
+          ]
+        ],
+        "cached_section_drafts": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "asymptotic unbiasedness",
+                "matched": true
+              },
+              {
+                "concept": "consistency",
+                "matched": true
+              },
+              {
+                "concept": "asymptotic normality",
+                "matched": true
+              },
+              {
+                "concept": "efficiency",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        },
+        "legacy_format_check_on_cached_drafts": {
+          "issues": [
+            "Missing [HH:MM:SS] source citations."
+          ],
+          "citation_count": 0,
+          "warning": "Structural checks only; citations do NOT prove factual grounding."
+        },
+        "full_lecture_notes": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "asymptotic unbiasedness",
+                "matched": true
+              },
+              {
+                "concept": "consistency",
+                "matched": true
+              },
+              {
+                "concept": "asymptotic normality",
+                "matched": true
+              },
+              {
+                "concept": "efficiency",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        }
+      },
+      {
+        "task": "t09",
+        "task_interval_s": [
+          1679.17,
+          1933.01
+        ],
+        "cached_draft_windows_s": [
+          [
+            1200,
+            2400
+          ]
+        ],
+        "cached_section_drafts": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "empirical head frequency",
+                "matched": true
+              },
+              {
+                "concept": "two trials",
+                "matched": true
+              },
+              {
+                "concept": "probability one",
+                "matched": true
+              },
+              {
+                "concept": "small sample caveat",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        },
+        "legacy_format_check_on_cached_drafts": {
+          "issues": [
+            "Missing [HH:MM:SS] source citations."
+          ],
+          "citation_count": 0,
+          "warning": "Structural checks only; citations do NOT prove factual grounding."
+        },
+        "full_lecture_notes": {
+          "term_coverage": {
+            "concept_coverage": 0.75,
+            "concepts": [
+              {
+                "concept": "empirical head frequency",
+                "matched": false
+              },
+              {
+                "concept": "two trials",
+                "matched": true
+              },
+              {
+                "concept": "probability one",
+                "matched": true
+              },
+              {
+                "concept": "small sample caveat",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        }
+      },
+      {
+        "task": "t10",
+        "task_interval_s": [
+          1933.01,
+          2096.0
+        ],
+        "cached_draft_windows_s": [
+          [
+            1200,
+            2400
+          ]
+        ],
+        "cached_section_drafts": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "prior",
+                "matched": true
+              },
+              {
+                "concept": "likelihood",
+                "matched": true
+              },
+              {
+                "concept": "posterior",
+                "matched": true
+              },
+              {
+                "concept": "point estimate contrast",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        },
+        "legacy_format_check_on_cached_drafts": {
+          "issues": [
+            "Missing [HH:MM:SS] source citations."
+          ],
+          "citation_count": 0,
+          "warning": "Structural checks only; citations do NOT prove factual grounding."
+        },
+        "full_lecture_notes": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "prior",
+                "matched": true
+              },
+              {
+                "concept": "likelihood",
+                "matched": true
+              },
+              {
+                "concept": "posterior",
+                "matched": true
+              },
+              {
+                "concept": "point estimate contrast",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        }
+      },
+      {
+        "task": "t11",
+        "task_interval_s": [
+          2096.0,
+          2364.5
+        ],
+        "cached_draft_windows_s": [
+          [
+            1200,
+            2400
+          ]
+        ],
+        "cached_section_drafts": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "objective uncertainty",
+                "matched": true
+              },
+              {
+                "concept": "subjective ignorance",
+                "matched": true
+              },
+              {
+                "concept": "deterministic physical process",
+                "matched": true
+              },
+              {
+                "concept": "missing information",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        },
+        "legacy_format_check_on_cached_drafts": {
+          "issues": [
+            "Missing [HH:MM:SS] source citations."
+          ],
+          "citation_count": 0,
+          "warning": "Structural checks only; citations do NOT prove factual grounding."
+        },
+        "full_lecture_notes": {
+          "term_coverage": {
+            "concept_coverage": 0.75,
+            "concepts": [
+              {
+                "concept": "objective uncertainty",
+                "matched": true
+              },
+              {
+                "concept": "subjective ignorance",
+                "matched": true
+              },
+              {
+                "concept": "deterministic physical process",
+                "matched": false
+              },
+              {
+                "concept": "missing information",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        }
+      },
+      {
+        "task": "t12",
+        "task_interval_s": [
+          2446.48,
+          2788.0
+        ],
+        "cached_draft_windows_s": [
+          [
+            2400,
+            3600
+          ]
+        ],
+        "cached_section_drafts": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "parameter dimension",
+                "matched": true
+              },
+              {
+                "concept": "overfitting",
+                "matched": true
+              },
+              {
+                "concept": "no observations",
+                "matched": true
+              },
+              {
+                "concept": "posterior equals prior, not necessarily uniform",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        },
+        "legacy_format_check_on_cached_drafts": {
+          "issues": [
+            "Missing [HH:MM:SS] source citations."
+          ],
+          "citation_count": 0,
+          "warning": "Structural checks only; citations do NOT prove factual grounding."
+        },
+        "full_lecture_notes": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "parameter dimension",
+                "matched": true
+              },
+              {
+                "concept": "overfitting",
+                "matched": true
+              },
+              {
+                "concept": "no observations",
+                "matched": true
+              },
+              {
+                "concept": "posterior equals prior, not necessarily uniform",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        }
+      },
+      {
+        "task": "t13",
+        "task_interval_s": [
+          2829.62,
+          3202.35
+        ],
+        "cached_draft_windows_s": [
+          [
+            2400,
+            3600
+          ]
+        ],
+        "cached_section_drafts": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "different information sources",
+                "matched": true
+              },
+              {
+                "concept": "posterior reused as prior",
+                "matched": true
+              },
+              {
+                "concept": "likelihood for new observation",
+                "matched": true
+              },
+              {
+                "concept": "posterior preserves combined information",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        },
+        "legacy_format_check_on_cached_drafts": {
+          "issues": [
+            "Missing [HH:MM:SS] source citations."
+          ],
+          "citation_count": 0,
+          "warning": "Structural checks only; citations do NOT prove factual grounding."
+        },
+        "full_lecture_notes": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "different information sources",
+                "matched": true
+              },
+              {
+                "concept": "posterior reused as prior",
+                "matched": true
+              },
+              {
+                "concept": "likelihood for new observation",
+                "matched": true
+              },
+              {
+                "concept": "posterior preserves combined information",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        }
+      },
+      {
+        "task": "t14",
+        "task_interval_s": [
+          3202.35,
+          3464.64
+        ],
+        "cached_draft_windows_s": [
+          [
+            2400,
+            3600
+          ]
+        ],
+        "cached_section_drafts": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "MLE limiting case",
+                "matched": true
+              },
+              {
+                "concept": "posterior concentration",
+                "matched": true
+              },
+              {
+                "concept": "regularization",
+                "matched": true
+              },
+              {
+                "concept": "uncertainty estimates",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        },
+        "legacy_format_check_on_cached_drafts": {
+          "issues": [
+            "Missing [HH:MM:SS] source citations."
+          ],
+          "citation_count": 0,
+          "warning": "Structural checks only; citations do NOT prove factual grounding."
+        },
+        "full_lecture_notes": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "MLE limiting case",
+                "matched": true
+              },
+              {
+                "concept": "posterior concentration",
+                "matched": true
+              },
+              {
+                "concept": "regularization",
+                "matched": true
+              },
+              {
+                "concept": "uncertainty estimates",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        }
+      },
+      {
+        "task": "t15",
+        "task_interval_s": [
+          3464.64,
+          3824.82
+        ],
+        "cached_draft_windows_s": [
+          [
+            2400,
+            3600
+          ],
+          [
+            3600,
+            4800
+          ]
+        ],
+        "cached_section_drafts": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "modus ponens",
+                "matched": true
+              },
+              {
+                "concept": "Boolean limitation",
+                "matched": true
+              },
+              {
+                "concept": "probabilistic rather than certain reverse inference",
+                "matched": true
+              },
+              {
+                "concept": "alternative explanation for celebration",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        },
+        "legacy_format_check_on_cached_drafts": {
+          "issues": [
+            "Missing [HH:MM:SS] source citations."
+          ],
+          "citation_count": 0,
+          "warning": "Structural checks only; citations do NOT prove factual grounding."
+        },
+        "full_lecture_notes": {
+          "term_coverage": {
+            "concept_coverage": 0.75,
+            "concepts": [
+              {
+                "concept": "modus ponens",
+                "matched": false
+              },
+              {
+                "concept": "Boolean limitation",
+                "matched": true
+              },
+              {
+                "concept": "probabilistic rather than certain reverse inference",
+                "matched": true
+              },
+              {
+                "concept": "alternative explanation for celebration",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        }
+      },
+      {
+        "task": "t16",
+        "task_interval_s": [
+          3824.82,
+          4286.32
+        ],
+        "cached_draft_windows_s": [
+          [
+            3600,
+            4800
+          ]
+        ],
+        "cached_section_drafts": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "thief",
+                "matched": true
+              },
+              {
+                "concept": "earthquake",
+                "matched": true
+              },
+              {
+                "concept": "radio announcement",
+                "matched": true
+              },
+              {
+                "concept": "independence assumption",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        },
+        "legacy_format_check_on_cached_drafts": {
+          "issues": [
+            "Missing [HH:MM:SS] source citations."
+          ],
+          "citation_count": 0,
+          "warning": "Structural checks only; citations do NOT prove factual grounding."
+        },
+        "full_lecture_notes": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "thief",
+                "matched": true
+              },
+              {
+                "concept": "earthquake",
+                "matched": true
+              },
+              {
+                "concept": "radio announcement",
+                "matched": true
+              },
+              {
+                "concept": "independence assumption",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        }
+      },
+      {
+        "task": "t17",
+        "task_interval_s": [
+          4561.42,
+          5026.61
+        ],
+        "cached_draft_windows_s": [
+          [
+            3600,
+            4800
+          ],
+          [
+            4800,
+            6000
+          ]
+        ],
+        "cached_section_drafts": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "false alarm marginalization",
+                "matched": true
+              },
+              {
+                "concept": "initial posterior about one sixth",
+                "matched": true
+              },
+              {
+                "concept": "higher burglary prior",
+                "matched": true
+              },
+              {
+                "concept": "updated posterior about two thirds",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": 1.0,
+            "key_claims": [
+              {
+                "id": "first_posterior",
+                "description": "The first alarm-only burglary posterior is approximately one sixth, or 17 percent, not 70 percent.",
+                "passed": true,
+                "required": [
+                  {
+                    "aliases": [
+                      "one sixth",
+                      "1/6",
+                      "17%",
+                      "17 percent"
+                    ],
+                    "matched": true
+                  }
+                ],
+                "forbidden_matches": []
+              },
+              {
+                "id": "changed_prior",
+                "description": "A tenfold higher burglary prior changes the posterior to about two thirds or 67 percent.",
+                "passed": true,
+                "required": [
+                  {
+                    "aliases": [
+                      "10 times",
+                      "10×",
+                      "ten times",
+                      "tenfold"
+                    ],
+                    "matched": true
+                  },
+                  {
+                    "aliases": [
+                      "two thirds",
+                      "2/3",
+                      "67%",
+                      "67 percent"
+                    ],
+                    "matched": true
+                  }
+                ],
+                "forbidden_matches": []
+              },
+              {
+                "id": "posterior_change_not_linear",
+                "description": "The posterior rises roughly fourfold rather than tenfold.",
+                "passed": true,
+                "required": [
+                  {
+                    "aliases": [
+                      "4 times",
+                      "4×",
+                      "four times",
+                      "fourfold"
+                    ],
+                    "matched": true
+                  }
+                ],
+                "forbidden_matches": []
+              }
+            ]
+          }
+        },
+        "legacy_format_check_on_cached_drafts": {
+          "issues": [
+            "Missing [HH:MM:SS] source citations."
+          ],
+          "citation_count": 0,
+          "warning": "Structural checks only; citations do NOT prove factual grounding."
+        },
+        "full_lecture_notes": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "false alarm marginalization",
+                "matched": true
+              },
+              {
+                "concept": "initial posterior about one sixth",
+                "matched": true
+              },
+              {
+                "concept": "higher burglary prior",
+                "matched": true
+              },
+              {
+                "concept": "updated posterior about two thirds",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": 1.0,
+            "key_claims": [
+              {
+                "id": "first_posterior",
+                "description": "The first alarm-only burglary posterior is approximately one sixth, or 17 percent, not 70 percent.",
+                "passed": true,
+                "required": [
+                  {
+                    "aliases": [
+                      "one sixth",
+                      "1/6",
+                      "17%",
+                      "17 percent"
+                    ],
+                    "matched": true
+                  }
+                ],
+                "forbidden_matches": []
+              },
+              {
+                "id": "changed_prior",
+                "description": "A tenfold higher burglary prior changes the posterior to about two thirds or 67 percent.",
+                "passed": true,
+                "required": [
+                  {
+                    "aliases": [
+                      "10 times",
+                      "10×",
+                      "ten times",
+                      "tenfold"
+                    ],
+                    "matched": true
+                  },
+                  {
+                    "aliases": [
+                      "two thirds",
+                      "2/3",
+                      "67%",
+                      "67 percent"
+                    ],
+                    "matched": true
+                  }
+                ],
+                "forbidden_matches": []
+              },
+              {
+                "id": "posterior_change_not_linear",
+                "description": "The posterior rises roughly fourfold rather than tenfold.",
+                "passed": true,
+                "required": [
+                  {
+                    "aliases": [
+                      "4 times",
+                      "4×",
+                      "four times",
+                      "fourfold"
+                    ],
+                    "matched": true
+                  }
+                ],
+                "forbidden_matches": []
+              }
+            ]
+          }
+        }
+      },
+      {
+        "task": "t18",
+        "task_interval_s": [
+          5026.61,
+          5374.61
+        ],
+        "cached_draft_windows_s": [
+          [
+            4800,
+            6000
+          ]
+        ],
+        "cached_section_drafts": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "radio evidence",
+                "matched": true
+              },
+              {
+                "concept": "posterior about two percent",
+                "matched": true
+              },
+              {
+                "concept": "incorrect independence assumption",
+                "matched": true
+              },
+              {
+                "concept": "correct inference can use a wrong model",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        },
+        "legacy_format_check_on_cached_drafts": {
+          "issues": [
+            "Missing [HH:MM:SS] source citations."
+          ],
+          "citation_count": 0,
+          "warning": "Structural checks only; citations do NOT prove factual grounding."
+        },
+        "full_lecture_notes": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "radio evidence",
+                "matched": true
+              },
+              {
+                "concept": "posterior about two percent",
+                "matched": true
+              },
+              {
+                "concept": "incorrect independence assumption",
+                "matched": true
+              },
+              {
+                "concept": "correct inference can use a wrong model",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        }
+      },
+      {
+        "task": "t19",
+        "task_interval_s": [
+          7055.41,
+          7372.93
+        ],
+        "cached_draft_windows_s": [
+          [
+            6000,
+            7200
+          ],
+          [
+            7200,
+            8400
+          ]
+        ],
+        "cached_section_drafts": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "false positive rate is one percent, not 99 percent",
+                "matched": true
+              },
+              {
+                "concept": "rare disease base rate",
+                "matched": true
+              },
+              {
+                "concept": "posterior about one percent",
+                "matched": true
+              },
+              {
+                "concept": "positive test is not certainty of disease",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": 1.0,
+            "key_claims": [
+              {
+                "id": "specificity_complement",
+                "description": "A 99 percent true-negative rate implies a 1 percent false-positive rate.",
+                "passed": true,
+                "required": [
+                  {
+                    "aliases": [
+                      "99%",
+                      "99 percent",
+                      "0.99"
+                    ],
+                    "matched": true
+                  },
+                  {
+                    "aliases": [
+                      "1%",
+                      "1 percent",
+                      "0.01"
+                    ],
+                    "matched": true
+                  },
+                  {
+                    "aliases": [
+                      "false positive",
+                      "positive test",
+                      "positive result"
+                    ],
+                    "matched": true
+                  }
+                ],
+                "forbidden_matches": []
+              },
+              {
+                "id": "rare_disease_posterior",
+                "description": "After a positive result, the corrected disease probability is about 1 percent.",
+                "passed": true,
+                "required": [
+                  {
+                    "aliases": [
+                      "0.98%",
+                      "0.98 percent",
+                      "about 1%",
+                      "approximately 1%",
+                      "about 1 percent",
+                      "approximately 1 percent"
+                    ],
+                    "matched": true
+                  }
+                ],
+                "forbidden_matches": []
+              },
+              {
+                "id": "base_rate_explanation",
+                "description": "The surprisingly low posterior is explained by the disease's rarity or base rate.",
+                "passed": true,
+                "required": [
+                  {
+                    "aliases": [
+                      "rare disease",
+                      "disease is rare",
+                      "base rate",
+                      "rarity"
+                    ],
+                    "matched": true
+                  }
+                ],
+                "forbidden_matches": []
+              }
+            ]
+          }
+        },
+        "legacy_format_check_on_cached_drafts": {
+          "issues": [
+            "Invalid or out-of-scope citation [01:43:00].",
+            "Invalid or out-of-scope citation [02:03:32].",
+            "Invalid or out-of-scope citation [02:04:40].",
+            "Invalid or out-of-scope citation [02:07:03].",
+            "Invalid or out-of-scope citation [02:08:43].",
+            "Invalid or out-of-scope citation [02:09:30].",
+            "Invalid or out-of-scope citation [02:11:06].",
+            "Invalid or out-of-scope citation [02:12:34].",
+            "Invalid or out-of-scope citation [02:14:25].",
+            "Invalid or out-of-scope citation [02:14:26].",
+            "Invalid or out-of-scope citation [02:15:25].",
+            "Invalid or out-of-scope citation [02:16:05].",
+            "Invalid or out-of-scope citation [02:18:03].",
+            "Invalid or out-of-scope citation [02:18:31].",
+            "Invalid or out-of-scope citation [02:19:08]."
+          ],
+          "citation_count": 13,
+          "warning": "Structural checks only; citations do NOT prove factual grounding."
+        },
+        "full_lecture_notes": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "false positive rate is one percent, not 99 percent",
+                "matched": true
+              },
+              {
+                "concept": "rare disease base rate",
+                "matched": true
+              },
+              {
+                "concept": "posterior about one percent",
+                "matched": true
+              },
+              {
+                "concept": "positive test is not certainty of disease",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": 1.0,
+            "key_claims": [
+              {
+                "id": "specificity_complement",
+                "description": "A 99 percent true-negative rate implies a 1 percent false-positive rate.",
+                "passed": true,
+                "required": [
+                  {
+                    "aliases": [
+                      "99%",
+                      "99 percent",
+                      "0.99"
+                    ],
+                    "matched": true
+                  },
+                  {
+                    "aliases": [
+                      "1%",
+                      "1 percent",
+                      "0.01"
+                    ],
+                    "matched": true
+                  },
+                  {
+                    "aliases": [
+                      "false positive",
+                      "positive test",
+                      "positive result"
+                    ],
+                    "matched": true
+                  }
+                ],
+                "forbidden_matches": []
+              },
+              {
+                "id": "rare_disease_posterior",
+                "description": "After a positive result, the corrected disease probability is about 1 percent.",
+                "passed": true,
+                "required": [
+                  {
+                    "aliases": [
+                      "0.98%",
+                      "0.98 percent",
+                      "about 1%",
+                      "approximately 1%",
+                      "about 1 percent",
+                      "approximately 1 percent"
+                    ],
+                    "matched": true
+                  }
+                ],
+                "forbidden_matches": []
+              },
+              {
+                "id": "base_rate_explanation",
+                "description": "The surprisingly low posterior is explained by the disease's rarity or base rate.",
+                "passed": true,
+                "required": [
+                  {
+                    "aliases": [
+                      "rare disease",
+                      "disease is rare",
+                      "base rate",
+                      "rarity"
+                    ],
+                    "matched": true
+                  }
+                ],
+                "forbidden_matches": []
+              }
+            ]
+          }
+        }
+      },
+      {
+        "task": "t20",
+        "task_interval_s": [
+          11377.52,
+          12027.5
+        ],
+        "cached_draft_windows_s": [
+          [
+            10800,
+            12000
+          ],
+          [
+            12000,
+            12069.3
+          ]
+        ],
+        "cached_section_drafts": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "Gamma prior and posterior",
+                "matched": true
+              },
+              {
+                "concept": "Poisson likelihood",
+                "matched": true
+              },
+              {
+                "concept": "updated shape",
+                "matched": true
+              },
+              {
+                "concept": "updated rate",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        },
+        "legacy_format_check_on_cached_drafts": {
+          "issues": [
+            "Missing [HH:MM:SS] source citations."
+          ],
+          "citation_count": 0,
+          "warning": "Structural checks only; citations do NOT prove factual grounding."
+        },
+        "full_lecture_notes": {
+          "term_coverage": {
+            "concept_coverage": 1.0,
+            "concepts": [
+              {
+                "concept": "Gamma prior and posterior",
+                "matched": true
+              },
+              {
+                "concept": "Poisson likelihood",
+                "matched": true
+              },
+              {
+                "concept": "updated shape",
+                "matched": true
+              },
+              {
+                "concept": "updated rate",
+                "matched": true
+              }
+            ]
+          },
+          "key_claims": {
+            "key_claim_score": null,
+            "key_claims": []
+          }
+        }
+      }
+    ],
+    "scoring_aggregation": "Matched concepts divided by expected concepts, averaged across tasks. Key-claim scores use the mean of four labeled task scores, as in the original M3 summary."
+  },
+  "related_vision_prototype_benchmark": {
+    "branch": "origin/vision",
+    "commit": "44fdd2986b6b53a3d5fce81d7daae695a46a54a8",
+    "source": "docs/GPU_VISION_FAILURE_REPORT.md",
+    "same_frozen_tasks_and_transcript": true,
+    "variant": "m2_loop_vision",
+    "text_model": "qwen3:4b",
+    "vision_model": "qwen2.5vl:3b",
+    "tasks": 20,
+    "finished": 2,
+    "vision_inference_failures": 17,
+    "step_limit_failures": 1,
+    "raw_artifacts_path_in_report": "/workspace/results/lecture-notes/vision-evaluation/"
+  }
+}

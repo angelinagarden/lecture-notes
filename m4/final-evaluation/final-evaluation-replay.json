@@ -1,0 +1,841 @@
+{
+  "method": "Replay the repository pilot evaluator on saved notes and annotations. Aggregate the same Ollama token counters used by the M2/M3 evaluator from existing logs. No model or media processing was started.",
+  "comparability": "Pilot counts are for lecture-level workflows. Workflow latency can include preprocessing and retries. The first workflow and latest composition retry are separate measurements. The M2/M3 term coverage, model judge and composite pass score are not measured for these pilot notes.",
+  "pilots": {
+    "pilot-l1": {
+      "evaluation": {
+        "notes": "runs/pilot-l1/notes.md",
+        "delivery": {
+          "returned": true,
+          "characters": 15309,
+          "useful_length": true
+        },
+        "structure": {
+          "title": true,
+          "seminar_section": true,
+          "additional_information_section": false
+        },
+        "citations": {
+          "lecture": 0,
+          "visual": 0,
+          "additional": 0
+        },
+        "key_claims": {
+          "annotation_status": "Human-verified by the team on 2026-11-18 before measured M3 evaluation.",
+          "key_claim_score": 1.0,
+          "key_claims": [
+            {
+              "id": "conditional_ratio",
+              "description": "Conditional probability is the joint distribution divided by the marginal of the condition.",
+              "passed": true,
+              "required": [
+                {
+                  "aliases": [
+                    "conditional"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "joint"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "marginal"
+                  ],
+                  "matched": true
+                }
+              ],
+              "forbidden_matches": []
+            },
+            {
+              "id": "independence_no_information",
+              "description": "Under independence, conditioning on Y adds no information about X.",
+              "passed": true,
+              "required": [
+                {
+                  "aliases": [
+                    "independent",
+                    "independence"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "no information",
+                    "does not change",
+                    "unchanged"
+                  ],
+                  "matched": true
+                }
+              ],
+              "forbidden_matches": []
+            },
+            {
+              "id": "two_variable_product_rule",
+              "description": "The joint can be decomposed in either variable order using a conditional and a marginal.",
+              "passed": true,
+              "required": [
+                {
+                  "aliases": [
+                    "joint"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "conditional"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "order",
+                    "ordering",
+                    "reordering",
+                    "symmetry"
+                  ],
+                  "matched": true
+                }
+              ],
+              "forbidden_matches": []
+            },
+            {
+              "id": "chain_rule_generalization",
+              "description": "The product or chain rule generalizes to arbitrarily many variables.",
+              "passed": true,
+              "required": [
+                {
+                  "aliases": [
+                    "product rule",
+                    "chain rule"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "arbitrary number",
+                    "multiple variables",
+                    "n variables"
+                  ],
+                  "matched": true
+                }
+              ],
+              "forbidden_matches": []
+            },
+            {
+              "id": "first_posterior",
+              "description": "The first alarm-only burglary posterior is approximately one sixth, or 17 percent, not 70 percent.",
+              "passed": true,
+              "required": [
+                {
+                  "aliases": [
+                    "one sixth",
+                    "1/6",
+                    "17%",
+                    "17 percent"
+                  ],
+                  "matched": true
+                }
+              ],
+              "forbidden_matches": []
+            },
+            {
+              "id": "changed_prior",
+              "description": "A tenfold higher burglary prior changes the posterior to about two thirds or 67 percent.",
+              "passed": true,
+              "required": [
+                {
+                  "aliases": [
+                    "10 times",
+                    "10×",
+                    "ten times",
+                    "tenfold"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "two thirds",
+                    "2/3",
+                    "67%",
+                    "67 percent"
+                  ],
+                  "matched": true
+                }
+              ],
+              "forbidden_matches": []
+            },
+            {
+              "id": "posterior_change_not_linear",
+              "description": "The posterior rises roughly fourfold rather than tenfold.",
+              "passed": true,
+              "required": [
+                {
+                  "aliases": [
+                    "4 times",
+                    "4×",
+                    "four times",
+                    "fourfold"
+                  ],
+                  "matched": true
+                }
+              ],
+              "forbidden_matches": []
+            },
+            {
+              "id": "specificity_complement",
+              "description": "A 99 percent true-negative rate implies a 1 percent false-positive rate.",
+              "passed": true,
+              "required": [
+                {
+                  "aliases": [
+                    "99%",
+                    "99 percent",
+                    "0.99"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "1%",
+                    "1 percent",
+                    "0.01"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "false positive",
+                    "positive test",
+                    "positive result"
+                  ],
+                  "matched": true
+                }
+              ],
+              "forbidden_matches": []
+            },
+            {
+              "id": "rare_disease_posterior",
+              "description": "After a positive result, the corrected disease probability is about 1 percent.",
+              "passed": true,
+              "required": [
+                {
+                  "aliases": [
+                    "0.98%",
+                    "0.98 percent",
+                    "about 1%",
+                    "approximately 1%",
+                    "about 1 percent",
+                    "approximately 1 percent"
+                  ],
+                  "matched": true
+                }
+              ],
+              "forbidden_matches": []
+            },
+            {
+              "id": "base_rate_explanation",
+              "description": "The surprisingly low posterior is explained by the disease's rarity or base rate.",
+              "passed": true,
+              "required": [
+                {
+                  "aliases": [
+                    "rare disease",
+                    "disease is rare",
+                    "base rate",
+                    "rarity"
+                  ],
+                  "matched": true
+                }
+              ],
+              "forbidden_matches": []
+            }
+          ]
+        },
+        "visual_claims": {
+          "annotation_status": "pending human annotation",
+          "key_claim_score": null,
+          "key_claims": []
+        },
+        "additional_claims": {
+          "annotation_status": "pending realistic additional resources",
+          "key_claim_score": null,
+          "key_claims": []
+        },
+        "additional_duplicate_ratio": null,
+        "human_review": {
+          "annotation_status": "pending human review",
+          "reviewer": "",
+          "date": "",
+          "scores": {
+            "coverage_1_to_5": null,
+            "factual_precision_1_to_5": null,
+            "visual_information_1_to_5": null,
+            "organization_1_to_5": null,
+            "study_usefulness_1_to_5": null
+          },
+          "unsupported_claims": [],
+          "important_omissions": [],
+          "visual_errors": [],
+          "additional_information_duplicates": [],
+          "comments": ""
+        }
+      },
+      "matches_saved_evaluation": true,
+      "changed_fields": [],
+      "initial_workflow": {
+        "trace": "runs/pilot-l1/notes.workflow.trace.jsonl",
+        "status": "fallback",
+        "workflow_seconds": 2916.293,
+        "recorded_span_seconds": 2916.293,
+        "model_calls_requested": 40,
+        "model_responses_logged": 40,
+        "visual_calls": 27,
+        "input_tokens": 373975,
+        "output_tokens": 77397,
+        "total_tokens": 451372,
+        "responses_with_token_counts": 40
+      },
+      "final_composition_retry": {
+        "trace": "runs/pilot-l1/notes.resume-6.trace.jsonl",
+        "status": "finished",
+        "workflow_seconds": 427.223,
+        "recorded_span_seconds": 427.219,
+        "model_calls_requested": 3,
+        "model_responses_logged": 3,
+        "visual_calls": 0,
+        "input_tokens": 60692,
+        "output_tokens": 11579,
+        "total_tokens": 72271,
+        "responses_with_token_counts": 3
+      },
+      "all_composition_retries": [
+        {
+          "trace": "runs/pilot-l1/notes.resume-1.trace.jsonl",
+          "status": "finished",
+          "workflow_seconds": 71.221,
+          "recorded_span_seconds": 71.217,
+          "model_calls_requested": 1,
+          "model_responses_logged": 1,
+          "visual_calls": 0,
+          "input_tokens": 42761,
+          "output_tokens": 455,
+          "total_tokens": 43216,
+          "responses_with_token_counts": 1
+        },
+        {
+          "trace": "runs/pilot-l1/notes.resume-2.trace.jsonl",
+          "status": "finished",
+          "workflow_seconds": 270.63,
+          "recorded_span_seconds": 270.626,
+          "model_calls_requested": 3,
+          "model_responses_logged": 3,
+          "visual_calls": 0,
+          "input_tokens": 64694,
+          "output_tokens": 6618,
+          "total_tokens": 71312,
+          "responses_with_token_counts": 3
+        },
+        {
+          "trace": "runs/pilot-l1/notes.resume-3.trace.jsonl",
+          "status": "finished",
+          "workflow_seconds": 249.627,
+          "recorded_span_seconds": 249.623,
+          "model_calls_requested": 3,
+          "model_responses_logged": 3,
+          "visual_calls": 0,
+          "input_tokens": 64032,
+          "output_tokens": 5866,
+          "total_tokens": 69898,
+          "responses_with_token_counts": 3
+        },
+        {
+          "trace": "runs/pilot-l1/notes.resume-4.trace.jsonl",
+          "status": "finished",
+          "workflow_seconds": 206.43,
+          "recorded_span_seconds": 206.426,
+          "model_calls_requested": 2,
+          "model_responses_logged": 2,
+          "visual_calls": 0,
+          "input_tokens": 60287,
+          "output_tokens": 4333,
+          "total_tokens": 64620,
+          "responses_with_token_counts": 2
+        },
+        {
+          "trace": "runs/pilot-l1/notes.resume-5.trace.jsonl",
+          "status": "finished",
+          "workflow_seconds": 90.597,
+          "recorded_span_seconds": 90.592,
+          "model_calls_requested": 1,
+          "model_responses_logged": 1,
+          "visual_calls": 0,
+          "input_tokens": 51990,
+          "output_tokens": 962,
+          "total_tokens": 52952,
+          "responses_with_token_counts": 1
+        },
+        {
+          "trace": "runs/pilot-l1/notes.resume-6.trace.jsonl",
+          "status": "finished",
+          "workflow_seconds": 427.223,
+          "recorded_span_seconds": 427.219,
+          "model_calls_requested": 3,
+          "model_responses_logged": 3,
+          "visual_calls": 0,
+          "input_tokens": 60692,
+          "output_tokens": 11579,
+          "total_tokens": 72271,
+          "responses_with_token_counts": 3
+        },
+        {
+          "trace": "runs/pilot-l1/notes.resume.trace.jsonl",
+          "status": "fallback",
+          "workflow_seconds": 186.682,
+          "recorded_span_seconds": 186.677,
+          "model_calls_requested": 1,
+          "model_responses_logged": 1,
+          "visual_calls": 0,
+          "input_tokens": 10384,
+          "output_tokens": 6000,
+          "total_tokens": 16384,
+          "responses_with_token_counts": 1
+        }
+      ]
+    },
+    "pilot-l5-board": {
+      "evaluation": {
+        "notes": "runs/pilot-l5-board/notes.md",
+        "delivery": {
+          "returned": true,
+          "characters": 6097,
+          "useful_length": true
+        },
+        "structure": {
+          "title": true,
+          "seminar_section": false,
+          "additional_information_section": false
+        },
+        "citations": {
+          "lecture": 0,
+          "visual": 0,
+          "additional": 0
+        },
+        "key_claims": {
+          "annotation_status": "Drafted from captions and sampled frames on 2026-12-15; pending independent human verification.",
+          "key_claim_score": 1.0,
+          "key_claims": [
+            {
+              "id": "linear_gaussian_likelihood",
+              "description": "The likelihood is Gaussian with linear-regression mean and noise variance beta inverse.",
+              "passed": true,
+              "required": [
+                {
+                  "aliases": [
+                    "likelihood"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "Gaussian",
+                    "normal distribution"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "linear regression",
+                    "linear combination"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "beta",
+                    "variance beta inverse"
+                  ],
+                  "matched": true
+                }
+              ],
+              "forbidden_matches": []
+            },
+            {
+              "id": "diagonal_gaussian_prior",
+              "description": "The weights have a zero-mean Gaussian prior whose precision A is diagonal.",
+              "passed": true,
+              "required": [
+                {
+                  "aliases": [
+                    "prior"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "zero mean"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "diagonal"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "precision matrix"
+                  ],
+                  "matched": true
+                }
+              ],
+              "forbidden_matches": []
+            },
+            {
+              "id": "feature_pruning",
+              "description": "As alpha_j tends to infinity, the prior for w_j collapses to zero and the feature can be removed.",
+              "passed": true,
+              "required": [
+                {
+                  "aliases": [
+                    "alpha",
+                    "\\alpha_j"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "infinity",
+                    "\\infty"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "zero"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "removing",
+                    "remove",
+                    "feature selection"
+                  ],
+                  "matched": true
+                }
+              ],
+              "forbidden_matches": []
+            },
+            {
+              "id": "evidence_definition",
+              "description": "Evidence is the Bayes normalization constant obtained by integrating likelihood times prior over weights.",
+              "passed": true,
+              "required": [
+                {
+                  "aliases": [
+                    "evidence",
+                    "marginal likelihood"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "normalization constant"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "integrating",
+                    "integrated",
+                    "integral"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "likelihood"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "prior"
+                  ],
+                  "matched": true
+                }
+              ],
+              "forbidden_matches": []
+            },
+            {
+              "id": "maximum_evidence",
+              "description": "Alpha and beta are chosen to maximize evidence, which formalizes the preference for the simplest explanatory model.",
+              "passed": true,
+              "required": [
+                {
+                  "aliases": [
+                    "maximum evidence"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "hyperparameters"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "maximize"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "simple",
+                    "simplicity",
+                    "Occam"
+                  ],
+                  "matched": true
+                }
+              ],
+              "forbidden_matches": []
+            },
+            {
+              "id": "negative_hessian",
+              "description": "At the mode, the Hessian of log Q is negative definite.",
+              "passed": true,
+              "required": [
+                {
+                  "aliases": [
+                    "Hessian"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "negative definite"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "mode"
+                  ],
+                  "matched": true
+                }
+              ],
+              "forbidden_matches": []
+            },
+            {
+              "id": "covariance_convention",
+              "description": "The lecture denotes the inverse negative Hessian by C, so C is the Gaussian covariance in this derivation.",
+              "passed": true,
+              "required": [
+                {
+                  "aliases": [
+                    "covariance matrix"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "inverse negative Hessian",
+                    "(-\\mathbf{H})^{-1}"
+                  ],
+                  "matched": true
+                }
+              ],
+              "forbidden_matches": []
+            },
+            {
+              "id": "gaussian_integral",
+              "description": "With C as covariance, the Gaussian integral contributes (2 pi)^(d/2) times sqrt(det(C)).",
+              "passed": true,
+              "required": [
+                {
+                  "aliases": [
+                    "Gaussian integral",
+                    "unnormalized multivariate Gaussian"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "(2\\pi)^{d/2}"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "\\sqrt{\\det(\\mathbf{C})}"
+                  ],
+                  "matched": true
+                }
+              ],
+              "forbidden_matches": []
+            }
+          ]
+        },
+        "visual_claims": {
+          "annotation_status": "Pending independent frame-by-frame human verification.",
+          "key_claim_score": 1.0,
+          "key_claims": [
+            {
+              "id": "board_diagonal_A",
+              "description": "The board identifies A as the diagonal precision matrix with alpha_j entries.",
+              "passed": true,
+              "required": [
+                {
+                  "aliases": [
+                    "A"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "diagonal"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "alpha",
+                    "\\alpha_j"
+                  ],
+                  "matched": true
+                }
+              ],
+              "forbidden_matches": []
+            },
+            {
+              "id": "board_C_covariance",
+              "description": "The board uses C for the inverse negative Hessian and C inverse in the quadratic form.",
+              "passed": true,
+              "required": [
+                {
+                  "aliases": [
+                    "covariance matrix"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "inverse negative Hessian",
+                    "(-\\mathbf{H})^{-1}"
+                  ],
+                  "matched": true
+                },
+                {
+                  "aliases": [
+                    "\\mathbf{C}^{-1}"
+                  ],
+                  "matched": true
+                }
+              ],
+              "forbidden_matches": []
+            }
+          ]
+        },
+        "additional_claims": {
+          "annotation_status": "No additional resources were used in this pilot.",
+          "key_claim_score": null,
+          "key_claims": []
+        },
+        "additional_duplicate_ratio": null,
+        "human_review": {
+          "annotation_status": "pending human review",
+          "reviewer": "",
+          "date": "",
+          "scores": {
+            "coverage_1_to_5": null,
+            "factual_precision_1_to_5": null,
+            "visual_information_1_to_5": null,
+            "organization_1_to_5": null,
+            "study_usefulness_1_to_5": null,
+            "mathematical_consistency_1_to_5": null
+          },
+          "unsupported_claims": [],
+          "important_omissions": [],
+          "visual_errors": [],
+          "formula_errors": [],
+          "comments": ""
+        }
+      },
+      "matches_saved_evaluation": true,
+      "changed_fields": [],
+      "initial_workflow": {
+        "trace": "runs/pilot-l5-board/notes.workflow.trace.jsonl",
+        "status": "finished",
+        "workflow_seconds": 793.855,
+        "recorded_span_seconds": 793.855,
+        "model_calls_requested": 13,
+        "model_responses_logged": 13,
+        "visual_calls": 9,
+        "input_tokens": 94612,
+        "output_tokens": 20004,
+        "total_tokens": 114616,
+        "responses_with_token_counts": 13
+      },
+      "final_composition_retry": {
+        "trace": "runs/pilot-l5-board/notes.resume-2.trace.jsonl",
+        "status": "finished",
+        "workflow_seconds": 229.576,
+        "recorded_span_seconds": 229.575,
+        "model_calls_requested": 3,
+        "model_responses_logged": 3,
+        "visual_calls": 0,
+        "input_tokens": 26383,
+        "output_tokens": 7052,
+        "total_tokens": 33435,
+        "responses_with_token_counts": 3
+      },
+      "all_composition_retries": [
+        {
+          "trace": "runs/pilot-l5-board/notes.resume-1.trace.jsonl",
+          "status": "finished",
+          "workflow_seconds": 200.739,
+          "recorded_span_seconds": 200.737,
+          "model_calls_requested": 3,
+          "model_responses_logged": 3,
+          "visual_calls": 0,
+          "input_tokens": 27125,
+          "output_tokens": 5916,
+          "total_tokens": 33041,
+          "responses_with_token_counts": 3
+        },
+        {
+          "trace": "runs/pilot-l5-board/notes.resume-2.trace.jsonl",
+          "status": "finished",
+          "workflow_seconds": 229.576,
+          "recorded_span_seconds": 229.575,
+          "model_calls_requested": 3,
+          "model_responses_logged": 3,
+          "visual_calls": 0,
+          "input_tokens": 26383,
+          "output_tokens": 7052,
+          "total_tokens": 33435,
+          "responses_with_token_counts": 3
+        },
+        {
+          "trace": "runs/pilot-l5-board/notes.resume.trace.jsonl",
+          "status": "trace_incomplete",
+          "workflow_seconds": null,
+          "recorded_span_seconds": 0.001,
+          "model_calls_requested": 1,
+          "model_responses_logged": 0,
+          "visual_calls": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "responses_with_token_counts": 0
+        }
+      ]
+    }
+  }
+}
